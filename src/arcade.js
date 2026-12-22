@@ -114,7 +114,7 @@ export class Arcade {
   push(c, lv, t) { const L = LEVELS[lv]; c.boost = Math.max(c.boost, t ?? L.t); c.pushK = L.push; c.pushL = lv; }
 
   // ---- items
-  roll(c) { if (c.item || c.rollT > 0) return; const n = this.game.left(), pl = this.game.order.filter((x) => !x.out).indexOf(c), f = n > 1 ? pl / (n - 1) : 0; c.next = draw(f <= .01 ? ODDS.first : f > .75 && n > 2 ? ODDS.last : ODDS.mid); c.rollT = c.me ? 1.05 : .8; c.hold = rnd(.8, 4.5); if (c.me) this.game.onEvent('box'); }
+  roll(c) { if (c.item || c.rollT > 0) return; const n = this.game.left(), pl = this.game.order.filter((x) => !x.out).indexOf(c), f = n > 1 ? pl / (n - 1) : 0; c.next = draw(f <= .01 ? ODDS.first : f > .75 && n > 2 ? ODDS.last : ODDS.mid); if (this.game.easy && !c.me) c.next = 'turbo'; c.rollT = c.me ? 1.05 : .8; c.hold = rnd(.8, 4.5); if (c.me) this.game.onEvent('box'); }
   ahead(c, far = 260) { let b = null, m = far; for (const o of this.game.cars) { if (o === c || o.ghost || o.out || o.done) continue; const d = o.prog - c.prog; if (d > 0 && d < m) { m = d; b = o; } } return b; }
   mesh(k) { return this.shotM[k].find((m) => !m.visible) ?? null; }
   use(c) {

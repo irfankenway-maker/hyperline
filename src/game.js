@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeCar } from './cars.js';
 import { dress } from './fx.js';
-import { SPECS, ORDER, AREAS, DRIVERS, perf, pacePerf } from './career.js';
+import { SPECS, ORDER, AREAS, DRIVERS, perf, pacePerf, mode } from './career.js';
 import { input, settings } from './input.js';
 import { Contact } from './contact.js';
 import { Arcade, LEVELS, levelOf } from './arcade.js';
@@ -30,17 +30,17 @@ export class Game {
 
   // ---- cars
   addCar(id, paint, o = {}) { const g = dress(makeCar(id, paint), this.world.S.dark, !o.ai); this.scene.add(g); const c = { id, g, u: g.userData, s: 0, lat: 0, i: 0, v: 0, x: 0, z: 0, y: 0, dir: 0, yaw: 0, slip: 0, roll: 0, pitch: 0, steer: 0, prog: 0, lap: 0, nitro: .35, boost: 0, drift: 0, driftT: 0, h: 0, vy: 0, air: false, tilt: 0, sq: 0, sv: 0, item: null, rollT: 0, shield: 0, over: 0, inv: 0, zap: 0, spinT: 0, glowV: 0, gear: 1, rpm: .2, spin: 0, out: false, done: 0, brake: 0, sk: null, name: '', ...o }; this.cars.push(c); return c; }
-  clearCars() { for (const c of this.cars) { this.scene.remove(c.g); c.u.glow.geometry.dispose(); c.u.glow.material.dispose(); c.u.tailMat.dispose(); c.u.under.material.dispose(); c.u.rim.material.dispose(); c.u.tubeM.dispose(); c.ghostM?.dispose(); } this.cars = []; this.me = null; }
+  clearCars() { for (const c of this.cars) { this.scene.remove(c.g); c.u.glow.geometry.dispose(); c.u.glow.material.dispose(); c.u.tailMat.dispose(); c.u.under.material.dispose(); c.u.rim.material.dispose(); c.u.tubeM.dispose(); c.ghostM?.dispose(); c.u.dispose(); } this.cars = []; this.me = null; }
   setWorld(w) { this.world = w; this.clearCars(); this.fx.clear(); this.arcade.setWorld(w); this.arcade.on = false; this.arcade.show(false); }
 
   // A car posed on the road for menus
   show(id, paint, s = 30, lat = 0) { this.mode = 'show'; this.arcade.reset(); this.arcade.show(false); this.result = null; this.count = 0; this.fx.clear(); this.clearCars(); const c = (this.me = this.addCar(id, paint)); c.s = s; c.lat = lat; this.place(c); this.showT = 0; }
 
   start(ev, mine) {
-    this.mode = 'race'; this.ev = ev; this.result = null; this.fx.clear(); this.clearCars(); const T = this.world.track, half = T.half; this.count = 5.6; this.time = 0; this.order = []; this.points = 0; this.combo = 1; this.comboT = 0; this.run = 0; this.knockT = 36; this.near = 0; this.driftBest = 0; this.style = 0; this.hits = 0; this.endT = 0; this.launch = 0; this.lapT = []; this.lights = 0;
+    const easy = (this.easy = mode.free); if (easy) ev = { ...ev, pace: ev.pace * .3, goals: ev.goals?.map((g) => Math.round(g * .035) * 10) }; this.mode = 'race'; this.ev = ev; this.result = null; this.fx.clear(); this.clearCars(); const T = this.world.track, half = T.half; this.count = 5.6; this.time = 0; this.order = []; this.points = 0; this.combo = 1; this.comboT = 0; this.run = 0; this.knockT = 36; this.near = 0; this.driftBest = 0; this.style = 0; this.hits = 0; this.endT = 0; this.launch = 0; this.lapT = []; this.lights = 0;
     const total = (this.dist = ev.laps * T.len), P = perf(mine.id, mine.ups), me = (this.me = this.addCar(mine.id, mine.paint, { me: true, name: 'You', p: P })); me.safe = T.safe(P.lat * GRIP * .97, P.brake * .8, P.top * 1.1);
-    const riv = AREAS[ev.area].rival, base = pacePerf(ev.pace), K = (ev.kind === 'time' ? 1.3 : 1.05 + Math.min(.07, ev.pace * .5)) * ({ haruna: 1.3, fuji: 1.08, pass: 1.06 }[ev.area] ?? 1); this.gold = 0; base.lat *= K; base.top *= (1 + K) / 2; base.acc *= K;   // boosts, pads and drifts count for something
-    const foes = ev.kind === 'race' ? 5 : ev.kind === 'knock' ? 5 : ev.kind === 'duel' || ev.kind === 'time' ? 1 : 0, names = [...DRIVERS].sort(() => Math.random() - .5), pool = ORDER.filter((c) => c !== mine.id && (ev.pace > .3 || SPECS[c].price < 60000));
+    const riv = AREAS[ev.area].rival, base = pacePerf(ev.pace), K = (ev.kind === 'time' ? 1.3 : 1.05 + Math.min(.07, ev.pace * .5)) * ({ haruna: 1.3, fuji: 1.08, pass: 1.06 }[ev.area] ?? 1); this.gold = 0; if (easy) { base.lat *= .62; base.top *= .82; base.acc *= .8; } base.lat *= K; base.top *= (1 + K) / 2; base.acc *= K;   // boosts, pads and drifts count for something
+    const foes = ev.kind === 'race' ? 5 : ev.kind === 'knock' ? 5 : ev.kind === 'duel' || ev.kind === 'time' ? 1 : 0, names = [...DRIVERS].sort(() => Math.random() - .5), pool = ORDER.filter((c) => c !== mine.id && c !== 'pal' && (ev.pace > .3 || SPECS[c].price < 60000));
     for (let k = 0; k < foes; k++) {
       const boss = ev.kind === 'duel', id = boss ? riv.car : ev.kind === 'time' ? mine.id : pool[k % pool.length], paint = SPECS[id].paints[boss ? riv.paint : (k * 2 + 1) % 6], q = boss ? 1.02 : [1.03, 1.005, .985, .965, .94][k] ?? 1, p = { ...base, top: base.top * q, lat: base.lat * q * q };
       const c = this.addCar(id, paint, { ai: true, name: boss ? riv.name.split(' ')[0] : ev.kind === 'time' ? 'Gold' : names[k], p, off: 0, wob: k * 1.7, react: .1 + k * .06, ghost: ev.kind === 'time' }); c.safe = T.safe(p.lat * GRIP, p.brake * .75, p.top);
@@ -58,7 +58,7 @@ export class Game {
   drive(c, dt) {
     const T = this.world.track, P = c.p, auto = this.result, spun = c.spinT > 0, x0 = auto || spun ? 0 : input.x, X = this.arcade; c.steer += (x0 - c.steer) * ease(11, dt); const st = c.steer;
     T.locate(c.x, c.z, c.i, L); c.i = L.i; const ds = wrap((L.s - c.s) / T.len * Math.PI * 2) / (Math.PI * 2) * T.len; c.s = L.s; c.prog += ds; c.lat = L.lat; c.y = L.y; c.slope = L.slope;
-    const v = Math.max(1, c.v), safe = T.val(c.safe, c.s + v * .22), help = settings.help, held = !auto && !spun && input.brake, tapped = held && !this.brWas, gas = auto || spun ? 0 : c.air ? .35 : +input.gas; this.brWas = held; if (!held) this.mute = false; if ((c.air || c.ramp) && tapped) { this.mute = true; this.wantS = .35; } if (this.wantS > 0) { this.wantS -= dt; if (c.air && X.stunt(c, Math.abs(st) > .3 ? Math.sign(st) : 0)) this.wantS = 0; }   // a tap just before take-off still counts
+    const v = Math.max(1, c.v), safe = T.val(c.safe, c.s + v * .22), easy = this.easy, help = easy ? 1 : settings.help, held = !auto && !spun && input.brake, tapped = held && !this.brWas, gas = auto || spun ? 0 : c.air ? .35 : +input.gas; this.brWas = held; if (!held) this.mute = false; if ((c.air || c.ramp) && tapped) { this.mute = true; this.wantS = .35; } if (this.wantS > 0) { this.wantS -= dt; if (c.air && X.stunt(c, Math.abs(st) > .3 ? Math.sign(st) : 0)) this.wantS = 0; }   // a tap just before take-off still counts
     if (!auto && input.item && !this.itWas) X.use(c) || (!c.item && this.onEvent('empty')); this.itWas = input.item;
     const brakeIn = held && !this.mute && !c.air;
     // nitro
@@ -70,11 +70,11 @@ export class Game {
     else c.slip += (st * .055 - c.slip) * ease(6, dt);
     const lat = P.lat * GRIP * (1 + c.v * .0014) * (c.drift ? 1.3 : c.over > 0 ? 1.7 : 1), cap = Math.min(lat / v, .3 + v / 11, 1.5) ;
     let rate = st * cap * (c.drift ? 1 : .985); if (c.drift) rate = c.drift * cap * clamp(.62 + .5 * st * c.drift, .1, 1.08);
-    const off = wrap(c.dir - L.head); rate += L.k * v * help * (c.drift ? .25 : .55) * (1 - Math.abs(st) * .5); rate -= off * help * .9 * (1 - Math.min(1, Math.abs(st) * 1.6)); if (c.air) rate = st * cap * .3 + L.k * v - off * 1.1; if (spun) rate = L.k * v - off * 2; if (c.over > 0) rate += L.k * v * .4 - off * .8; rate = clamp(rate, -cap * 1.03, cap * 1.03); c.rate = rate; c.dir += rate * dt;
+    const off = wrap(c.dir - L.head); rate += L.k * v * help * (c.drift ? .25 : .55) * (1 - Math.abs(st) * .5); rate -= off * help * .9 * (1 - Math.min(1, Math.abs(st) * 1.6)); if (easy) rate += ((c.drift ? .1 : .42) * L.k * v - c.lat / T.half * (.10 + .25 * Math.max(0, Math.abs(c.lat) / T.half - .55))) * (1 - Math.abs(st) * .5); if (c.air) rate = st * cap * .3 + L.k * v - off * 1.1; if (spun) rate = L.k * v - off * 2; if (c.over > 0) rate += L.k * v * .4 - off * .8; rate = clamp(rate, -cap * 1.03, cap * 1.03); c.rate = rate; c.dir += rate * dt;
     // speed
     let a = gas * acc * Math.max(-.6, 1 - (v / top) ** 2) - (1 - gas) * 5; if (c.v > top) a = -7; const over = v - safe; c.brake = 0;
     if (brakeIn && !c.drift) { a = -P.brake; c.brake = 1; } if (c.drift) a -= 1.6 + 2 * Math.abs(c.slip); if (spun) a = -16; if (c.zap > 0) a = Math.min(a, 1);
-    if (!brakeIn && !c.air && help > 0 && settings.abs && over > 1.5 && !c.drift && !push) { a = Math.min(a, -clamp(over * 2.2, 0, 15)); c.brake = over > 4 ? .7 : 0; }
+    if (!brakeIn && !c.air && help > 0 && (settings.abs || easy) && over > 1.5 && !c.drift && !push) { a = Math.min(a, -clamp(over * 2.2, 0, 15)); c.brake = over > 4 ? .7 : 0; }
     if (auto) { a = c.v > 24 ? -12 : -2; const tl = T.val(T.line, c.s + 20); c.dir += clamp((tl - c.lat) * .02 - off * 1.5 + L.k * v, -cap, cap) * dt; c.v = Math.max(c.v, 12); }
     a -= (c.drift ? .03 : .05) * Math.abs(rate) * v + (c.air ? 0 : c.slope * 7); c.v = Math.max(0, c.v + a * dt); c.acc = a;
     // move, then keep it between the walls
@@ -90,7 +90,7 @@ export class Game {
 
   // ---- the others
   think(c, dt) {
-    const T = this.world.track, me = this.me, P = c.p, ev = this.ev, gap = me.prog - c.prog, band = c.ghost ? 1 : 1 + clamp((gap - (ev.kind === 'duel' ? -8 : -25)) / (gap > 0 ? 800 : 300), -.075 - .04 * (1 - ev.pace), .3);
+    const T = this.world.track, me = this.me, P = c.p, ev = this.ev, gap = me.prog - c.prog, band = c.ghost ? 1 : 1 + clamp((gap - (ev.kind === 'duel' ? -8 : -25)) / (gap > 0 ? 800 : 300), this.easy ? -.28 : -.075 - .04 * (1 - ev.pace), this.easy ? .02 : .3);
     const spun = c.spinT > 0, kick = c.over > 0 ? 1.34 : c.boost > 0 ? c.pushK ?? 1.16 : 1; c.boost = Math.max(0, c.boost - dt); c.partT = Math.max(0, (c.partT || 0) - dt); const part = c.partT > 0 ? c.part : 0; let tgt = T.val(c.safe, c.s + c.v * .12) * band * (1 + (kick - 1) * .8) * (1 + part * .16); const top = P.top * band * kick; if (spun) tgt = 9; if (c.zap > 0) tgt = Math.min(tgt, 34); c.wob += dt; let want = T.val(T.line, c.s + c.v * .35) * .9;
     if (c.done || c.out) { tgt = Math.min(tgt, c.out ? 0 : 30); }
     if (!c.ghost) { let near = 1e9; for (const o of this.cars) { if (o === c || o.ghost || o.out) continue; const d = o.prog - c.prog; if (d > -5 && d < 24 && Math.abs(o.lat - c.lat) < 2.7 && d < near && (d > 1 || o.me)) { near = d; const room = T.half - 1.4, side = o.lat > 0 ? -1 : 1; c.offT = clamp(o.lat + side * 3.1, -room, room); c.offK = 1; if (d > 0 && d < 7 && Math.abs(o.lat - c.lat) < 1.8) tgt = Math.min(tgt, Math.max(6, o.v - .5)); } } c.offK = Math.max(0, (c.offK ?? 0) - dt * .7); if (c.offK > 0) want = lerp(want, c.offT, Math.min(1, c.offK * 1.6)); want += Math.sin(c.wob * .5) * .5;
@@ -124,7 +124,11 @@ export class Game {
     this.slow = this.result && this.endT < 1.1 ? lerp(.25, 1, this.endT / 1.1) : 1; this.paintLine(me); this.raceCam(dt);
   }
   finish(r) { const ev = this.ev, me = this.me; this.rank(); let stars = 0; const pl = this.place_; if (ev.kind === 'race') stars = pl <= 3 ? 4 - pl : 0; if (ev.kind === 'duel') stars = pl === 1 ? (this.hits < 3 ? 3 : 2) : 0; if (ev.kind === 'knock') stars = r === 'win' ? 3 : pl <= 2 ? 2 : pl <= 3 ? 1 : 0; if (ev.kind === 'time') stars = this.time <= this.gold ? 3 : this.time <= this.gold * 1.05 ? 2 : this.time <= this.gold * 1.12 ? 1 : 0; if (ev.kind === 'drift') stars = ev.goals.filter((g) => this.points >= g).length;
+    if (this.easy) stars = Math.max(1, stars);
     this.result = { how: r, place: pl, stars, time: this.time, best: Math.min(...this.lapT.map((l) => l.t), Infinity), points: this.points, near: this.near, hits: this.hits, style: Math.round(this.style) }; this.endT = 0; this.orbit = me.yaw + 2.6; this.onEvent('finish', this.result); if (stars) { this.world.track.at(me.s + 14, 0, A); this.fx.confetti(A); this.boom = .3; } }
+
+  // the cartoon car's face
+  faces(dt) { for (const c of this.cars) if (c.u.face && c.g.visible) c.u.face.update(dt, c, this); }
 
   // ---- put the model where the numbers say, with its smoke, skids and flames
   pose(c, dt) {
@@ -155,10 +159,10 @@ export class Game {
     if (this.count > 3) { // sweep in from above the grid
       const u = clamp((5.6 - this.count) / 2.6, 0, 1), e = 1 - (1 - u) ** 3, h = T.headAt(c.s), a = h + lerp(2.6, 0, e), d = lerp(30, 6.6, e); const px = c.x - Math.sin(a) * d, pz = c.z + Math.cos(a) * d; this.aim(px, c.y + lerp(11, 2.35, e), pz, c.x + Math.sin(h) * 6 * e, c.y + 1, c.z - Math.cos(h) * 6 * e, lerp(46, 62, e), 1); return; }
     if (this.result && this.endT > .7) { this.orbit += dt * .35; const d = 6.4; this.aim(c.x + Math.sin(this.orbit) * d, c.y + 1.5, c.z - Math.cos(this.orbit) * d, c.x + Math.sin(c.yaw) * .8, c.y + .7, c.z - Math.cos(c.yaw) * .8, 50, ease(this.endT < 2 ? 3 : 10, dt)); if (this.boom && this.world.S.dark && (this.boom -= dt) <= 0) { this.boom = .55; T.at(c.s + 120, (Math.random() - .5) * 150, A); fx.firework(A.x, A.y + 70 + Math.random() * 40, A.z, ['#ff5a7a', '#5fe0ff', '#ffd24a', '#b48aff'][Math.random() * 4 | 0]); this.onEvent('boom'); } return; }
-    const push = c.nos || c.boost > 0 || c.over > 0, sp = clamp(c.v / 90, 0, 1.2); this.lag = lerp(this.lag ?? 0, push ? 1 : 0, ease(3.5, dt)); const back = settings.cam === 1 ? -.1 : 5.9 + sp * .9 + this.lag * .8, high = settings.cam === 1 ? 1.12 : 2.15 - sp * .2;
-    this.cy = this.count > 0 || this.cy === undefined || this.time < .05 ? c.dir : this.cy + wrap(c.dir + c.slip * .35 - this.cy) * ease(7.5, dt); this.ch = lerp(this.ch ?? 0, c.h, ease(c.air ? 9 : 13, dt)); const Y = c.y + this.ch * (settings.cam === 1 ? 1 : .82), a = settings.cam === 1 ? c.yaw : this.cy, sx = Math.sin(a), cz = Math.cos(a), la = clamp((c.rate ?? 0) * 3.2, -3.4, 3.4);
+    const push = c.nos || c.boost > 0 || c.over > 0, sp = clamp(c.v / 90, 0, 1.2); this.lag = lerp(this.lag ?? 0, push ? 1 : 0, ease(3.5, dt)); const back = 5.9 + sp * .9 + this.lag * .8, high = (c.u.face ? 2.45 : 2.15) - sp * .2;
+    this.cy = this.count > 0 || this.cy === undefined || this.time < .05 ? c.dir : this.cy + wrap(c.dir + c.slip * .35 - this.cy) * ease(7.5, dt); this.ch = lerp(this.ch ?? 0, c.h, ease(c.air ? 9 : 13, dt)); const Y = c.y + this.ch * .82, a = this.cy, sx = Math.sin(a), cz = Math.cos(a), la = clamp((c.rate ?? 0) * 3.2, -3.4, 3.4);
     const j = (fx.shake ** 2) * .5 + (push ? .018 : 0) + sp ** 3 * .008, t = this.t * 40, jx = Math.sin(t * 1.3) * j, jy = Math.sin(t * 1.7 + 1) * j; const px = c.x - sx * back + cz * jx, pz = c.z + cz * back + sx * jx, lx = c.x + sx * 9 + cz * la, lz = c.z - cz * 9 + sx * la;
-    this.aim(px, Y + high + jy - (c.slope || 0) * back * .8, pz, lx, c.y + this.ch * .92 + (settings.cam === 1 ? 1 : 1.05) + (c.slope || 0) * 9 + jy * .5, lz, 62 + sp * 14 + this.lag * (12 + (c.pushL ?? 0) * 2) + (c.air ? 4 : 0), 1);
+    this.aim(px, Y + high + jy - (c.slope || 0) * back * .8, pz, lx, c.y + this.ch * .92 + 1.05 + (c.slope || 0) * 9 + jy * .5, lz, 62 + sp * 14 + this.lag * (12 + (c.pushL ?? 0) * 2) + (c.air ? 4 : 0), 1);
   }
   showCam(dt) {
     const c = this.me; if (!c) return; if (this.mode === 'garage') { this.spin = (this.spin ?? .6) + dt * (this.drag ? 0 : .22); const G = this.garage, d = 8, a = this.spin; this.zoom = lerp(this.zoom ?? 9, d, ease(3, dt)); const Y = G.y; this.aim(G.x + Math.sin(a) * this.zoom, Y + 1.75, G.z + Math.cos(a) * this.zoom, G.x + Math.cos(a) * (this.shift ?? 0), Y + .32, G.z - Math.sin(a) * (this.shift ?? 0), 42, this.showT < .05 ? 1 : ease(8, dt)); return; }

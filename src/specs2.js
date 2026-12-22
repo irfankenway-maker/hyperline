@@ -4,7 +4,7 @@ const T = '#14161c', DK = '#17090b';
 
 export const MORE = ({ text, toyota, shield, M0 }) => ({
   ae86: {
-    name: 'Sprinter Trueno', maker: 'Toyota', year: 'AE86 GT-APEX, 1985', about: 'Tiny power, tiny weight. The mountain road hero turns before you finish thinking it.', price: 4000,
+    name: 'Sprinter Trueno', maker: 'Toyota', year: 'AE86 GT-APEX, 1985', about: 'Tiny power, tiny weight. The mountain road hero turns before you finish thinking it.', price: 5000,
     L: 4.205, W: 1.625, H: 1.335, fa: .80, ra: 3.20, r: [.292, .292], tw: [.195, .205], track: [.70, .70], power: 130, stats: { speed: 279, accel: 4.9, grip: 1.01, handling: 1.16, nitro: 1.16 }, engine: 'i4',
     paints: [['#f1f3f2', '#121318'], ['#c81f20', '#121318'], ['#e8c21f', '#121318'], ['#2a5fae', '#121318'], ['#8d949e', '#121318'], ['#23262e', '#0c0d12']],
     nose: [.10, .4], tail: [.08, .4], floor: .16, capLow: 'P', panel: (k) => (k < 2 ? 'S' : 'P'),
@@ -27,8 +27,8 @@ export const MORE = ({ text, toyota, shield, M0 }) => ({
     },
   },
   impreza: {
-    name: 'Impreza 22B', maker: 'Subaru', year: 'STi, 1998', about: 'Rally car, blue suit, gold shoes. Four driven wheels that dig in anywhere.', price: 9000,
-    L: 4.365, W: 1.77, H: 1.39, fa: .90, ra: 3.42, r: [.318, .318], tw: [.235, .235], track: [.755, .76], power: 280, stats: { speed: 292, accel: 6.1, grip: 1.06, handling: 1.0, nitro: 1.02 }, engine: 'f4',
+    name: 'Impreza 22B', maker: 'Subaru', year: 'STi, 1998', about: 'Rally car, blue suit, gold shoes. Four driven wheels that dig in anywhere.', price: 5000,
+    L: 4.365, W: 1.77, H: 1.39, fa: .90, ra: 3.42, r: [.318, .318], tw: [.235, .235], track: [.755, .76], power: 280, stats: { speed: 286, accel: 5.6, grip: 1.03, handling: 1.02, nitro: .96 }, engine: 'f4',
     paints: [['#1f4fc4', '#0c0d12'], ['#e9ecef', '#0c0d12'], ['#b3161d', '#0c0d12'], ['#17181d', '#0c0d12'], ['#8d949e', '#0c0d12'], ['#1f7a52', '#0c0d12']],
     nose: [.18, .6], tail: [.10, .45], floor: .13, capLow: 'P',
     sillY: .25, sillW: [[0, .74], [.25, .82], [.9, .875], [1.5, .81], [2.7, .81], [3.42, .88], [4.1, .82], [4.365, .77]],

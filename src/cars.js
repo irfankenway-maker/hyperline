@@ -25,9 +25,10 @@ class Soup {
   tri2(a, b, c, col, fin) { this.tri(a, b, c, col, fin); const m = (v) => [-v[0], v[1], v[2]]; this.tri(m(a), m(c), m(b), col, fin); }
   quad2(a, b, c, d, col, fin) { this.tri2(a, b, c, col, fin); this.tri2(a, c, d, col, fin); }
   poly2(pts, col, fin) { for (let i = 1; i < pts.length - 1; i++) this.tri2(pts[0], pts[i], pts[i + 1], col, fin); }
+  // paint is [body, second colour, wheels]
+  tint(col, paint, all = true) { const C = {}, k = new THREE.Color(); for (let i = 0; i < this.c.length; i++) { const h = this.c[i], p = h === 'P' ? 0 : h === 'S' ? 1 : h === 'R' ? 2 : -1; if (p < 0 && !all) continue; C[h] ??= k.set(p < 0 ? h : paint[p]).toArray(); col.set(C[h], i * 3); } return col; }
   geometry(paint) {
-    const g = new THREE.BufferGeometry(), n = this.c.length, col = new Float32Array(n * 3), C = {}, k = new THREE.Color();
-    for (let i = 0; i < n; i++) { const h = this.c[i]; C[h] ??= k.set(h === 'P' ? paint[0] : h === 'S' ? paint[1] : h).toArray(); col.set(C[h], i * 3); }
+    const g = new THREE.BufferGeometry(), n = this.c.length, col = this.tint(new Float32Array(n * 3), paint);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('fin', new THREE.BufferAttribute(new Float32Array(this.f), 1)); g.computeVertexNormals(); return g;
   }
 }
@@ -129,6 +130,7 @@ function wheelGeo(r, w, rim) {
 }
 
 import { SPECS } from './specs.js';
+import { PAL, Face } from './pal.js';
 export { SPECS };
 
 let paintMat;
@@ -142,8 +144,8 @@ export function carMaterial() {
 }
 const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
-const built = {}, wheels = {};
-function soupOf(id) { if (!built[id]) { const b = new Builder(SPECS[id]); b.hit.geometry.dispose(); built[id] = b; } return built[id]; }
+const built = {}, wheels = {}; let palKey = '';
+function soupOf(id) { if (id === 'pal') { const k = PAL.name + PAL.n; if (k !== palKey) { palKey = k; delete built.pal; } } if (!built[id]) { const b = new Builder(SPECS[id]); b.hit.geometry.dispose(); built[id] = b; } return built[id]; }
 export function carGeometry(id, paint) { const g = soupOf(id).body.geometry(paint); g.rotateY(0); g.translate(0, 0, -SPECS[id].L / 2); return g; }
 
 // A drivable car: userData holds wheels, lamps and anchor points for effects.
@@ -152,8 +154,10 @@ export function makeCar(id, paint) {
   const mesh = new THREE.Mesh(carGeometry(id, paint ?? s.paints[0]), carMaterial()); body.add(mesh);
   const lg = b.lamp.geometry(['#fff', '#fff']); lg.translate(0, 0, -mid); const tg = b.tail.geometry(['#fff', '#fff']); tg.translate(0, 0, -mid);
   u.lamps = new THREE.Mesh(lg, lampMat); u.tailMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); u.tails = new THREE.Mesh(tg, u.tailMat); body.add(u.lamps, u.tails);
-  u.wheels = []; const W = (wheels[id] ??= [0, 1].map((i) => wheelGeo(s.r[i], s.tw[i], s.rim).geometry(['#fff', '#fff'])));
+  u.wheels = []; const full = (p) => [p[0], p[1], p[2] ?? s.rim.c], P0 = full(paint ?? s.paints[0]), WS = (wheels[id] ??= [0, 1].map((i) => wheelGeo(s.r[i], s.tw[i], { ...s.rim, c: 'R' }))), W = WS.map((w) => w.geometry(P0));
   for (const [i, z, x] of [[0, s.fa, s.track[0]], [1, s.ra, s.track[1]]]) for (const sd of [1, -1]) { const p = new THREE.Group(), sp = new THREE.Group(), m = new THREE.Mesh(W[i], carMaterial()); if (sd < 0) m.rotation.y = Math.PI; sp.add(m); p.add(sp); p.position.set(sd * x, s.r[i], z - mid); rig.add(p); u.wheels.push({ steer: p, spin: sp, front: i === 0, r: s.r[i], side: sd }); }
   Object.assign(u, { id, body, mesh, L: s.L, W: s.W, H: s.H, tailAt: s.tailAt.map(([x, y]) => new THREE.Vector3(x, y, mid - .02)), headAt: s.headAt.map(([x, y, z]) => new THREE.Vector3(x, y, z - mid)), pipes: s.pipes.map(([x, y]) => new THREE.Vector3(x, y, mid + .02)) });
-  u.repaint = (p) => { mesh.geometry.dispose(); mesh.geometry = carGeometry(id, p); if (u.rim) u.rim.geometry = mesh.geometry; }; return g;
+  if (s.pal) u.face = new Face(u, P0, b);
+  u.repaint = (p) => { p = full(p); for (const [so, ge] of [[b.body, mesh.geometry], [WS[0], W[0]], [WS[1], W[1]]]) { so.tint(ge.attributes.color.array, p, false); ge.attributes.color.needsUpdate = true; } u.face?.paint(p); };
+  u.dispose = () => { for (const q of [mesh.geometry, lg, tg, ...W]) q.dispose(); u.face?.dispose(); }; return g;
 }

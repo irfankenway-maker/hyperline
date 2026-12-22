@@ -2,7 +2,7 @@
 // The Steam Deck, Xbox and PlayStation pads all arrive with the browser's "standard" button order.
 const $ = (id) => document.getElementById(id), DZ = .14;
 export const app = location.protocol === 'app:'; // the downloadable version
-export const pad = { on: false, x: 0, gas: 0, brake: false, nitro: false, item: false, rx: 0, id: null };
+export const pad = { on: false, x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0, id: null };
 let hooks = {}, prev = [], rep = 0, dir = '', mem = '', seen = '', since = 0, rest = true;
 export const navOn = (v) => { if (pad.on === v) return; pad.on = v; document.body.classList.toggle('nav', v); if (!v) { document.activeElement?.blur?.(); mem = ''; } hooks.mode?.(v); };
 export function initPad(h) {
@@ -11,14 +11,14 @@ export function initPad(h) {
   addEventListener('gamepaddisconnected', (e) => { if (e.gamepad?.index !== pad.id) return; clear(); pad.id = null; hooks.lost?.(); });
   addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play') return; if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
 }
-const clear = () => { Object.assign(pad, { x: 0, gas: 0, brake: false, nitro: false, item: false, rx: 0 }); prev = []; dir = ''; };
+const clear = () => { Object.assign(pad, { x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0 }); prev = []; dir = ''; };
 const ready = () => $('boot').className === 'off' && performance.now() - since > (hooks.state() === 'end' ? 900 : 120);
 const dead = (v) => Math.abs(v) < DZ ? 0 : (v - Math.sign(v) * DZ) / (1 - DZ);
 // Steam can list more than one controller, some of them silent: follow whichever one was pressed last.
 function find() { let g = null, now = null; for (const p of navigator.getGamepads?.() ?? []) { if (!p?.connected || p.buttons.length < 10) continue; if (p.index === pad.id) now = p; else if (p.buttons.some((b) => b.pressed)) return p; if (!g || (g.mapping !== 'standard' && p.mapping === 'standard')) g = p; } return now ?? g; }
 
 // ---- which button is lit
-const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'p', 'i', 'a', 'tab'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
+const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'part', 'p', 'i', 'a', 'tab'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
 const items = () => [...$(hooks.state()).querySelectorAll('button,input')].filter((e) => !e.disabled && !e.classList.contains('back') && e.offsetParent);
 const FIRST = { menu: ['#go'], career: ['#launch'], garage: ['#rack .on', '#rack button'], pause: ['#resume'], end: ['#next'] };
 export function light(e) { if (!e) return; mem = key(e); e.focus({ preventScroll: false }); }
@@ -44,9 +44,9 @@ export function pollPad(dt) {
   if (s === 'play') {
     // a button held while leaving a menu must be let go before it counts
     if (rest) { if (!dn(0) && !dn(1)) rest = false; }
-    pad.x = dn(14) ? -1 : dn(15) ? 1 : lx; pad.gas = tr > .06 ? Math.min(1, tr * 1.15) : 0; pad.brake = tl > .2 || (!rest && dn(1)); pad.nitro = (!rest && dn(0)) || dn(5); pad.item = dn(4) || dn(2); if (hit(3)) hooks.camera(); if (hit(9)) hooks.start();
+    pad.x = dn(14) ? -1 : dn(15) ? 1 : lx; pad.gas = tr > .06 ? Math.min(1, tr * 1.15) : 0; pad.brake = tl > .2 || (!rest && dn(1)); pad.nitro = (!rest && dn(0)) || dn(5); pad.item = dn(4) || dn(2); pad.horn = dn(3); if (hit(9)) hooks.start();
   } else {
-    rest = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = false; pad.rx = dead(ax[2] || 0);
+    rest = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = pad.horn = false; pad.rx = dead(ax[2] || 0);
     const d = dn(12) ? 'u' : dn(13) ? 'd' : dn(14) ? 'l' : dn(15) ? 'r' : Math.max(Math.abs(lx), Math.abs(ly)) > .5 ? (Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'r' : 'l') : ly > 0 ? 'd' : 'u') : '';
     if (ready()) { if (d && d !== dir) { rep = .38; move(d); } else if (d && (rep -= dt) <= 0) { rep = .11; move(d); } if (hit(0)) press(); else if (hit(1)) hooks.back(); else if (hit(9)) hooks.start(); else if (hit(4)) hooks.tab(-1); else if (hit(5)) hooks.tab(1); } dir = d;
   }

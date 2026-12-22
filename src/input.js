@@ -1,8 +1,9 @@
 // Left half of the screen steers, the right thumb drifts, uses items and boosts. Tilt and full pedals are options. Keys work too.
 import { pad, rumble } from './pad.js';
-export const input = { x: 0, brake: false, nitro: false, item: false, gas: 1 };
+import { mode } from './career.js';
+export const input = { x: 0, brake: false, nitro: false, item: false, horn: false, gas: 1 };
 const KEY = 'hyperline-settings';
-export const settings = Object.assign({ tilt: false, pedals: false, padAuto: false, line: false, abs: true, help: 1, sens: 1, cam: 0, sound: true, music: true, buzz: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+export const settings = Object.assign({ tilt: false, pedals: false, padAuto: false, line: false, abs: true, help: 1, sens: 1, sound: true, music: true, buzz: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
 export const buzz = (p) => { if (!settings.buzz) return; if (pad.on) rumble(p); else navigator.vibrate?.(p); };
 const R = 62, keys = new Set(); let sid = null, ox = 0, tx = 0, tilt = 0, hasTilt = false; const held = { brake: false, nitro: false, item: false, gas: false };
@@ -17,8 +18,8 @@ export function initInput({ pad, stick, knob, brake, nitro, gas, item }) {
 }
 export function releaseAll() { keys.clear(); held.brake = held.nitro = held.gas = held.item = false; tx = 0; sid = null; }
 // Thumbs get automatic gas. A controller has a trigger for it, unless the player turns that off.
-export const manualGas = () => pad.on && pad.id !== null ? !settings.padAuto : settings.pedals;
+export const manualGas = () => mode.free ? false : pad.on && pad.id !== null ? !settings.padAuto : settings.pedals;
 export function readInput() {
   const k = (...a) => a.some((c) => keys.has(c)); let x = tx + (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA') ? 1 : 0); if (settings.tilt && hasTilt && sid === null) x += tilt; x += pad.x;
-  x = Math.max(-1, Math.min(1, x * settings.sens)); input.x = Math.sign(x) * Math.abs(x) ** 1.35; input.brake = held.brake || pad.brake || k('Space', 'ArrowDown', 'KeyS'); input.nitro = held.nitro || pad.nitro || k('ShiftLeft', 'ShiftRight', 'KeyN'); input.item = held.item || pad.item || k('KeyE', 'Enter'); const g = held.gas || k('ArrowUp', 'KeyW') ? 1 : pad.gas; input.gas = manualGas() ? g : 1;
+  x = Math.max(-1, Math.min(1, x * settings.sens)); input.horn = pad.horn || k('KeyH'); input.x = Math.sign(x) * Math.abs(x) ** 1.35; input.brake = held.brake || pad.brake || k('Space', 'ArrowDown', 'KeyS'); input.nitro = held.nitro || pad.nitro || k('ShiftLeft', 'ShiftRight', 'KeyN'); input.item = held.item || pad.item || k('KeyE', 'Enter'); const g = held.gas || k('ArrowUp', 'KeyW') ? 1 : pad.gas; input.gas = manualGas() ? g : 1;
 }

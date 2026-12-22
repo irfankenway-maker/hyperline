@@ -1,6 +1,6 @@
 # Hyperline
 
-Arcade street racing for the phone browser and the Steam Deck. Fourteen real cars, six places (three of them in Japan) at four times of day, 24 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
+Arcade street racing for the phone browser and the Steam Deck. Twenty-four real cars and one cartoon one, six places (three of them in Japan) at four times of day, 24 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
 
 - `npm run dev` to work on it, `npm run build` to build, `npm run preview` to serve the build on port 4173.
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.
@@ -14,10 +14,12 @@ Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github
 
 On opening, it puts its own pictures (`desktop/art/`) into the Steam library (`desktop/art.cjs`; check with `node --test desktop/art.test.mjs`).
 
+The Steam Deck version has Free Play in its menu: everything unlocked, slow rivals and strong steering help, with its own save. In the web version add `?free=1` to the address to try it.
+
 To ship a new version: raise `version` in `desktop/package.json`, push to main, then publish a release tagged `v` plus that version. The workflow builds the file and attaches it.
 
 `cd desktop && npm install && npm run build` makes the file from the web game with Electron; `npm test` there plays the finished file on a 1280x800 screen with a pretend controller. `src/pad.js` holds the controller code, which also works in the web version.
 
-Where things are: `src/specs.js` and `src/specs2.js` car shapes and figures, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery (`src/japan.js` for Tokyo, Fuji and Haruna), `src/arcade.js` drift levels, items, ramps and stunts, `src/sky.js` skies and times of day, `src/contact.js` car against car, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
+Where things are: `src/specs.js`, `src/specs2.js` and `src/specs3.js` car shapes and figures, `src/pal.js` Biscuit, our own cartoon car, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery (`src/japan.js` for Tokyo, Fuji and Haruna), `src/arcade.js` drift levels, items, ramps and stunts, `src/sky.js` skies and times of day, `src/contact.js` car against car, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
 
-Cars and badges are drawn in code from public photographs and published dimensions. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).
+Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).

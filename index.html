@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Hyperline</title>
-<meta name="description" content="Street racing in fourteen real cars: drift, jump and fight for the lead from Marina Bay to Tokyo and Mount Haruna.">
+<meta name="description" content="Street racing in twenty-four real supercars and street legends: drift, jump and fight for the lead from Marina Bay to Tokyo and Mount Haruna.">
 <meta name="theme-color" content="#11101f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +24,7 @@
   <div id="info"><span id="lap">Lap 1/2</span><span id="time">0:00.0</span><span id="gap"></span></div>
   <canvas id="mini" width="220" height="220"></canvas>
   <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+  <button id="horn" aria-label="Honk" hidden><svg viewBox="0 0 24 24"><path d="M3 9.500h4L17 4v16L7 14.500H3zM19.500 8.500v7M22 6.500v11" /></svg></button>
   <canvas id="tach" width="300" height="300" aria-hidden="true"></canvas>
   <button id="gas" class="ctl" aria-label="Accelerate"><span>Gas</span></button>
   <button id="brake" class="ctl" aria-label="Drift, brake and stunts"><span>Drift</span></button>
@@ -42,7 +43,7 @@
   <h1>Hyperline</h1>
   <div class="col"><p id="pitch"></p><button id="go" class="big"><span>Race</span></button>
   <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
-  <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
+  <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt" hidden>Free Play</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
 </main>
 
 <section id="career" class="screen" hidden aria-labelledby="areaT">
@@ -55,7 +56,8 @@
 
 <section id="garage" class="screen" hidden aria-labelledby="carT">
   <div id="turn" aria-hidden="true"></div>
-  <div id="tabs"><button data-tab="cars"><span>Cars</span></button><button data-tab="ups"><span>Upgrades</span></button><button data-tab="paint"><span>Paint</span></button></div>
+  <div id="tabs"><button data-tab="cars"><span>Cars</span></button><button data-tab="ups"><span>Upgrades</span></button><button data-tab="paint"><span>Paint</span></button><button data-tab="pal"><span>Name</span></button></div>
+  <h2 id="pickT" hidden></h2>
   <div id="rack"></div>
   <div id="spec"><p id="carM"></p><h2 id="carT"></h2><p id="carP"></p><dl id="bars"></dl><button id="take" class="big"><span></span></button></div>
   <button class="txt back">Back</button>
@@ -70,7 +72,6 @@
     <label><span>Racing line</span><input type="checkbox" id="sLine"></label>
     <label><span>Braking help</span><input type="checkbox" id="sAbs"></label>
     <label><span>Steering help</span><input type="checkbox" id="sHelp"></label>
-    <label><span>Bonnet camera</span><input type="checkbox" id="sCam"></label>
     <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
     <label><span>Music</span><input type="checkbox" id="sMusic"></label>
     <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>

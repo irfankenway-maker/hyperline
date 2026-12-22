@@ -61,7 +61,8 @@ const SCREENS = ['menu', 'career', 'garage', 'pause', 'end', 'play']; let state 
 const say = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('say').replaceChildren(b); }, big = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('big').replaceChildren(b); };
 const label = (el, t) => ($(el).querySelector('span').textContent = t);
 function purse(from) { const el = $('purse'); el.hidden = !['menu', 'career', 'garage', 'end'].includes(state) || (!save.raced && !save.money); if (from === undefined) el.textContent = cash(save.money); else countUp(el, from, save.money, cash); }
-function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.visible = s === 'menu'; if (s === 'menu') titleT = 0; if (s !== 'play') { releaseAll(); $('coach').innerHTML = ''; } purse(); paintHints(); }
+let news = () => {};
+function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.visible = s === 'menu'; if (s === 'menu') titleT = 0; if (s !== 'play') { releaseAll(); $('coach').innerHTML = ''; } purse(); paintHints(); news(); }
 async function cover(fn, need = true) { const b = $('boot'), first = !world; if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('whoosh'); await new Promise((r) => setTimeout(r, 600)); } fn(); if (need) { if (debug) tick(.016); readInput(); game.step(.001); renderer.render(scene, cam); await breathe(); } b.className = 'off'; }
 const nextEv = () => EVENTS[Math.min(save.stage, EVENTS.length - 1)], open = (i) => i <= save.stage;
 
@@ -177,7 +178,8 @@ initPad({
   moved: (e) => { if (e.dataset.c) e.click(); else audio.play('tap'); }, // moving over a car shows it
   press: (e) => { if (e.dataset.c) { if ($('take').disabled) { audio.play('no'); buzz(20); } else { audio.play('tap'); focusOn($('take')); } return true; } if (e.dataset.i !== undefined) { if (EVENTS[e.dataset.i] !== ev) e.click(); else audio.play('tap'); focusOn($('launch')); return true; } if (e.type === 'checkbox') { e.click(); return true; } },
 });
-if (app) { $('exit').hidden = false; $('exit').onclick = () => window.close(); audio.startAudio(); }
+if (app) { $('ver').textContent = `Version ${new URLSearchParams(location.search).get('v') ?? ''}`; let fresh = ''; addEventListener('updated', (e) => { fresh = e.detail; news(); }); news = () => { $('news').hidden = !fresh || state !== 'menu'; $('news').textContent = `Version ${fresh} is ready. It starts the next time you open the game.`; };
+  $('exit').hidden = false; $('exit').onclick = () => window.close(); audio.startAudio(); }
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), slowMs = 16, frames = 0; const TP = new THREE.Vector3(), TL = new THREE.Vector3();

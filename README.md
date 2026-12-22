@@ -9,7 +9,9 @@ Street racing for the phone browser. Six supercars, three places, twelve career 
 
 ## Steam Deck
 
-Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github.com/irfankenway-maker/hyperline/releases/latest), make it executable, and add it to Steam as a non-Steam game. It needs no internet.
+Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github.com/irfankenway-maker/hyperline/releases/latest), make it executable, and add it to Steam as a non-Steam game. It needs no internet, and when there is some it updates itself from this page's releases (`desktop/update.cjs`).
+
+To ship a new version: raise `version` in `desktop/package.json`, push to main, then publish a release tagged `v` plus that version. The workflow builds the file and attaches it.
 
 `cd desktop && npm install && npm run build` makes the file from the web game with Electron; `npm test` there plays the finished file on a 1280x800 screen with a pretend controller. `src/pad.js` holds the controller code, which also works in the web version.
 

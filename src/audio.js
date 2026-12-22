@@ -13,7 +13,7 @@ export function startAudio() {
 }
 const MUS = .5;
 export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; } }
-export const suspend = () => ac?.suspend(), resume = () => ac?.resume();
+export const suspend = () => { song?.el.pause(); ac?.suspend(); }, resume = () => { ac?.resume(); if (track?.name === 'race') song?.el.play().catch(() => {}); };
 function sing(m, type, rpm, load, vol) { const t = now(), v = VOICE[type] ?? VOICE.i6, f = v[0] + (v[1] - v[0]) * rpm; m.g.gain.setTargetAtTime(vol, t, .06); for (const [o, k] of m.o) o.frequency.setTargetAtTime(f * k, t, .03); m.f.frequency.setTargetAtTime(260 + rpm * 1500 + load * 1700 * v[2], t, .06); m.lfo.frequency.setTargetAtTime(f / 6, t, .05); m.w.frequency.setTargetAtTime(700 + rpm * 2600, t, .08); m.wg.gain.setTargetAtTime(v[3] * load * rpm * .5, t, .1); }
 // one call per frame with everything the ear needs
 export function drive(o) {
@@ -22,8 +22,17 @@ export function drive(o) {
   if (o.foe) sing(foeE, o.foe.type, o.foe.rpm, .7, .13 * o.foe.near ** 2); else foeE.g.gain.setTargetAtTime(0, t, .1);
 }
 const load = (url) => { if (!bufs.has(url)) bufs.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { bufs.delete(url); return null; })); return bufs.get(url); };
+// The five minute race song is streamed, because unpacked it would take over 100 MB of memory.
+// It carries on from where it stopped, so the whole song is heard over a few races.
+let song = null;
+async function raceSong(me) {
+  if (!song) { const r = await fetch('/audio/race.ogg').catch(() => null); if (!r?.ok) return; const el = new Audio(URL.createObjectURL(await r.blob())); if (!song) { const g = ac.createGain(); g.gain.value = 0; ac.createMediaElementSource(el).connect(g).connect(mus); el.loop = true; song = { el, g }; } }
+  if (track !== me) return; clearTimeout(song.stop); await song.el.play().catch(() => {}); if (track !== me) return; song.g.gain.cancelScheduledValues(now()); song.g.gain.setTargetAtTime(1, now(), .15);
+}
+function songOff() { if (!song) return; song.g.gain.cancelScheduledValues(now()); song.g.gain.setTargetAtTime(0, now(), .3); clearTimeout(song.stop); song.stop = setTimeout(() => song.el.pause(), 1500); }
+export const songAt = () => song && { t: song.el.currentTime, len: song.el.duration, on: !song.el.paused, gain: song.g.gain.value };
 export async function music(name, loop = true) {
-  want = name; if (!ac || track?.name === name) return; const old = track; track = { name }; if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } if (!name) return; const me = track, b = await load(`/audio/${name}.ogg`); if (!b || track !== me) return;
+  want = name; if (!ac || track?.name === name) return; const old = track; track = { name }; if (old?.name === 'race') songOff(); if (name === 'race') { if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } return raceSong(track); } if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } if (!name) return; const me = track, b = await load(`/audio/${name}.ogg`); if (!b || track !== me) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = loop; g.gain.setValueAtTime(0, now()); g.gain.linearRampToValueAtTime(1, now() + (loop ? .4 : .02)); s.connect(g).connect(mus); s.start(); me.s = s; me.g = g;
 }
 function nz(t, dur, type, f0, f1, vol, q = 1) { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f).connect(g).connect(sfx); s.start(t, Math.random()); s.stop(t + dur + .02); }

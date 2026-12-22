@@ -105,7 +105,7 @@ $('take').onclick = () => { if (save.cars.includes(view)) { save.car = view; per
 // ---- racing
 async function immerse() { try { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} try { await screen.orientation.lock('landscape'); } catch {} try { immerse.wake = await navigator.wakeLock.request('screen'); } catch {} }
 function race(e) {
-  ev = e; immerse(); return cover(() => { loadWorld(e.area, e.sky, !!e.rev); game.start(e, { id: save.car, paint: paintOf(save.car), ups: ups(save.car) }); ended = false; for (const k in memo) delete memo[k]; $('play').className = `${e.kind === 'time' || e.kind === 'drift' ? 'solo' : ''} ${settings.pedals ? 'pedals' : ''} ${settings.tilt ? 'tilt' : ''}`; $('lights').className = ''; $('say').replaceChildren(); $('big').replaceChildren(); setState('play'); coach = save.coached ? 0 : 1; coachT = 0; }).then(() => { big(e.title, 'txt2'); audio.music(e.area === 'city' ? 'race1' : 'race2'); });
+  ev = e; immerse(); return cover(() => { loadWorld(e.area, e.sky, !!e.rev); game.start(e, { id: save.car, paint: paintOf(save.car), ups: ups(save.car) }); ended = false; for (const k in memo) delete memo[k]; $('play').className = `${e.kind === 'time' || e.kind === 'drift' ? 'solo' : ''} ${settings.pedals ? 'pedals' : ''} ${settings.tilt ? 'tilt' : ''}`; $('lights').className = ''; $('say').replaceChildren(); $('big').replaceChildren(); setState('play'); coach = save.coached ? 0 : 1; coachT = 0; }).then(() => { big(e.title, 'txt2'); audio.music('race'); });
 }
 game.onEvent = (k, d) => {
   if (k === 'count') { const l = $('lights'); l.className = 'on'; [...l.children].forEach((x, i) => x.classList.toggle('r', i < 4 - d)); audio.play('light'); buzz(20); }
@@ -199,7 +199,7 @@ function frame(t) {
   // drop sharpness, never frame rate, if the phone gets hot
   if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; const c = Math.min(devicePixelRatio || 1, 2); if (slowMs > 19 && dpr > 1) { dpr = Math.max(1, dpr - .25); resize(); } else if (slowMs < 12 && dpr < c) { dpr = Math.min(c, dpr + .25); resize(); } }
 }
-await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish }; if (!debug) requestAnimationFrame(frame);
+await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, songAt: audio.songAt }; if (!debug) requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });

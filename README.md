@@ -5,7 +5,7 @@ Street racing for the phone browser. Six supercars, three places, twelve career 
 - `npm run dev` to work on it, `npm run build` to build, `npm run preview` to serve the build on port 4173.
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.
 - `node scripts/shots.mjs` takes pictures of every screen; `node scripts/icons.mjs` renders the icons.
-- `python3 tools/music.py` writes the music (needs numpy and ffmpeg). Engine and effect sounds are synthesised in `src/audio.js`.
+- `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. Engine and effect sounds are synthesised in `src/audio.js`.
 
 ## Steam Deck
 

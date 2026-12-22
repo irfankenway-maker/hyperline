@@ -1,9 +1,10 @@
-// The six cars. Lengths, widths, heights and wheelbases follow the makers' figures; shapes were drawn by eye from photographs.
+// The first six cars, and the order they are sold in; the rest are in specs2.js. Lengths, widths, heights and wheelbases follow the makers' figures; shapes were drawn by eye from photographs.
 import { BLK, TRIM, GLASS, DARK, CHROME, RED, WHITE, AMBER } from './tones.js';
+import { MORE } from './specs2.js';
 const T = '#14161c', CARBON = '#1a1c23';
 
 // Badges are drawn with a few strokes: enough to read at arm's length.
-const GLYPH = { G: [[1, .8, .75, 1, .2, 1, 0, .75, 0, .25, .2, 0, 1, 0, 1, .5, .5, .5]], T: [[0, 1, 1, 1], [.5, 1, .5, 0]], '-': [[.15, .5, .85, .5]], R: [[0, 0, 0, 1, .8, 1, 1, .78, .8, .52, 0, .52], [.5, .52, 1, 0]], S: [[1, .85, .8, 1, .2, 1, 0, .78, .2, .54, .8, .46, 1, .24, .8, 0, .2, 0, 0, .15]], U: [[0, 1, 0, .2, .2, 0, .8, 0, 1, .2, 1, 1]], P: [[0, 0, 0, 1, .8, 1, 1, .75, .8, .48, 0, .48]], A: [[0, 0, .5, 1, 1, 0], [.2, .35, .8, .35]], 3: [[0, 1, 1, 1, .5, .56, 1, .4, .85, 0, 0, 0]], 1: [[.2, .8, .5, 1, .5, 0]], ' ': [] };
+const GLYPH = { G: [[1, .8, .75, 1, .2, 1, 0, .75, 0, .25, .2, 0, 1, 0, 1, .5, .5, .5]], T: [[0, 1, 1, 1], [.5, 1, .5, 0]], '-': [[.15, .5, .85, .5]], R: [[0, 0, 0, 1, .8, 1, 1, .78, .8, .52, 0, .52], [.5, .52, 1, 0]], S: [[1, .85, .8, 1, .2, 1, 0, .78, .2, .54, .8, .46, 1, .24, .8, 0, .2, 0, 0, .15]], U: [[0, 1, 0, .2, .2, 0, .8, 0, 1, .2, 1, 1]], P: [[0, 0, 0, 1, .8, 1, 1, .75, .8, .48, 0, .48]], A: [[0, 0, .5, 1, 1, 0], [.2, .35, .8, .35]], 3: [[0, 1, 1, 1, .5, .56, 1, .4, .85, 0, 0, 0]], 1: [[.2, .8, .5, 1, .5, 0]], ' ': [], X: [[0, 0, 1, 1], [0, 1, 1, 0]], 7: [[0, 1, 1, 1, .35, 0]], N: [[0, 0, 0, 1, 1, 0, 1, 1]], L: [[0, 1, 0, 0, 1, 0]], F: [[1, 1, 0, 1, 0, 0], [0, .52, .8, .52]], 4: [[.75, 0, .75, 1, 0, .3, 1, .3]], 0: [[.2, 0, 0, .2, 0, .8, .2, 1, .8, 1, 1, .8, 1, .2, .8, 0, .2, 0]], O: [[.2, 0, 0, .2, 0, .8, .2, 1, .8, 1, 1, .8, 1, .2, .8, 0, .2, 0]], E: [[1, 1, 0, 1, 0, 0, 1, 0], [0, .52, .8, .52]], I: [[.5, 0, .5, 1]], C: [[1, .8, .8, 1, .2, 1, 0, .8, 0, .2, .2, 0, .8, 0, 1, .2]], H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, .5, 1, .5]], K: [[0, 0, 0, 1], [1, 1, 0, .45, 1, 0]], Y: [[0, 1, .5, .5, 1, 1], [.5, .5, .5, 0]] };
 function text(b, view, str, x, y, h, col, o = {}) { const w = h * .72, dir = o.dir ?? 1; for (const ch of str) { for (const g of GLYPH[ch] ?? []) { const p = []; for (let i = 0; i < g.length; i += 2) p.push([x + dir * (g[i] * w * .8 + (o.lean ?? .15) * g[i + 1] * h), y + g[i + 1] * h]); b.stroke(view, p, o.t ?? h * .11, col, { mirror: o.mirror ?? false, fin: .8, to: o.to }); } x += dir * w * 1.12; } }
 const M0 = { mirror: false, off: .014, fin: .8 };
 const toyota = (b, view, x, y, r) => { b.ringOn(view, x, y, r, r * .2, CHROME, { ...M0, sq: .68 }); b.ringOn(view, x, y + r * .22, r * .62, r * .15, CHROME, { ...M0, sq: .5, n: 10 }); b.ringOn(view, x, y + r * .02, r * .3, r * .13, CHROME, { ...M0, sq: 2, n: 10 }); };
@@ -153,4 +154,5 @@ export const SPECS = {
     },
   },
 };
-export const ORDER = ['supra', 'gtr', 'gt3rs', 'p1', 'revuelto', 'laferrari'];
+Object.assign(SPECS, MORE({ text, toyota, shield, M0 }));
+export const ORDER = Object.keys(SPECS).sort((a, b) => SPECS[a].price - SPECS[b].price);

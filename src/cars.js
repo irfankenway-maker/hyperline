@@ -60,7 +60,7 @@ class Builder {
       const inn = (r) => [Math.max(.1, r.p[0][0] - (r.a >= 0 ? .34 : .1)), r.p[0][1], r.p[0][2]];
       B.quad2(inn(A), inn(C), C.p[0], A.p[0], BLK, .05); if (arch) { const d = (q) => [q[0], .2, q[2]]; B.quad2(d(inn(A)), d(inn(C)), inn(C), inn(A), BLK, .05); } else { const o = (q) => [0, q[1], q[2]]; B.quad2(o(inn(A)), o(inn(C)), inn(C), inn(A), BLK, .05); }
     }
-    for (const [r, flip] of [[rings[0], 0], [rings[rings.length - 1], 1]]) { const o = [0, (r.p[0][1] + r.p[6][1]) / 2, r.p[6][2]]; for (let k = 0; k < 6; k++) { const a = r.p[k], b = r.p[k + 1], col = (flip ? s.rearCap : s.noseCap) ?? 'P'; flip ? B.tri2(o, b, a, col, 1) : B.tri2(o, a, b, col, 1); } const a = r.p[0], b = [0, a[1], r.p[6][2]]; flip ? B.tri2(o, a, b, BLK, .1) : B.tri2(o, b, a, BLK, .1); }
+    for (const [r, flip] of [[rings[0], 0], [rings[rings.length - 1], 1]]) { const o = [0, (r.p[0][1] + r.p[6][1]) / 2, r.p[6][2]]; for (let k = 0; k < 6; k++) { const a = r.p[k], b = r.p[k + 1], col = (flip ? s.rearCap : s.noseCap) ?? 'P'; flip ? B.tri2(o, b, a, col, 1) : B.tri2(o, a, b, col, 1); } const a = r.p[0], b = [0, a[1], r.p[6][2]]; const lo = s.capLow ?? BLK, lf = s.capLow ? 1 : .1; flip ? B.tri2(o, a, b, lo, lf) : B.tri2(o, b, a, lo, lf); }
   }
 
   // ---- glasshouse: windscreen, roof, side glass, rear screen

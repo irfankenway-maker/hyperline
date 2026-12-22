@@ -5,9 +5,9 @@ export const AREAS = {
   city: { name: 'Marina Bay', line: 'Neon, wet tarmac and concrete walls', rival: { name: 'Rin Takeda', car: 'gtr', paint: 3, say: 'You drive like a tourist. Try to keep my lights in view.', lose: 'Fine. The bay is yours tonight.' } },
   coast: { name: 'Coral Coast', line: 'Long bends above the sea', rival: { name: 'Luca Moretti', car: 'laferrari', paint: 1, say: 'The sea is on the right, my friend. Do not go and look at it.', lose: 'Bravo. Dinner is on me.' } },
   pass: { name: 'Falcon Pass', line: 'Tight corners, thin air, no mercy', rival: { name: 'Elsa Brandt', car: 'gt3rs', paint: 0, say: 'I grew up on this road. You are just visiting.', lose: 'You found the line. Nobody finds the line.' } },
-  tokyo: { name: 'Tokyo', japan: true, line: 'Shibuya neon, the expressway and a bridge over the bay', rival: { name: 'Kaito Mori', car: 'gtr', paint: 0, say: 'The loop belongs to the night crew. One lap and you will know why.', lose: 'You read the traffic of the city. Come back any night.' } },
-  fuji: { name: 'Mount Fuji', japan: true, line: 'Blossom, tea fields and a lake below the mountain', rival: { name: 'Hana Sato', car: 'gt3rs', paint: 0, say: 'Look at the mountain now. In a minute you will only see my lights.', lose: 'That was beautiful. Again tomorrow?' } },
-  haruna: { name: 'Mount Haruna', japan: true, line: 'Hairpins, red maples and shrine gates', rival: { name: 'Ren Ishikawa', car: 'supra', paint: 0, say: 'I deliver tofu on this road every morning. I have never spilled any.', lose: 'You drift like you were born up here.' } },
+  tokyo: { name: 'Tokyo', japan: true, line: 'Shibuya neon, the expressway and a bridge over the bay', rival: { name: 'Kaito Mori', car: 'r34', paint: 0, say: 'The loop belongs to the night crew. One lap and you will know why.', lose: 'You read the traffic of the city. Come back any night.' } },
+  fuji: { name: 'Mount Fuji', japan: true, line: 'Blossom, tea fields and a lake below the mountain', rival: { name: 'Hana Sato', car: 'nsx', paint: 1, say: 'Look at the mountain now. In a minute you will only see my lights.', lose: 'That was beautiful. Again tomorrow?' } },
+  haruna: { name: 'Mount Haruna', japan: true, line: 'Hairpins, red maples and shrine gates', rival: { name: 'Ren Ishikawa', car: 'ae86', paint: 0, say: 'I deliver tofu on this road every morning. I have never spilled any.', lose: 'You drift like you were born up here.' } },
 };
 // pace: how quick the others are, 0 a stock Supra, 1 beyond a stock LaFerrari
 export const EVENTS = [
@@ -16,7 +16,7 @@ export const EVENTS = [
   { id: 'c3', area: 'city', title: 'Last Car Out', kind: 'knock', laps: 9, sky: 2, pace: .08, pay: 8000 },
   { id: 'c4', area: 'city', title: 'Rin Takeda', kind: 'duel', laps: 2, sky: 2, pace: .16, pay: 14000 },
   { id: 's1', area: 'coast', title: 'Golden Hour', kind: 'race', laps: 2, sky: 0, pace: .28, pay: 12000 },
-  { id: 's2', area: 'coast', title: 'Slide by the Sea', kind: 'drift', laps: 1, sky: 1, pace: .3, pay: 13000, goals: [5000, 9000, 14000] },
+  { id: 's2', area: 'coast', title: 'Slide by the Sea', kind: 'drift', laps: 1, sky: 1, pace: .3, pay: 13000, goals: [2500, 7000, 14000] },
   { id: 's3', area: 'coast', title: 'Riviera Run', kind: 'race', laps: 2, sky: 1, pace: .42, pay: 16000, rev: true },
   { id: 's4', area: 'coast', title: 'Luca Moretti', kind: 'duel', laps: 2, sky: 0, pace: .5, pay: 26000 },
   { id: 'p1', area: 'pass', title: 'Against the Clock', kind: 'time', laps: 1, sky: 3, pace: .56, pay: 20000 },
@@ -25,14 +25,14 @@ export const EVENTS = [
   { id: 'p4', area: 'pass', title: 'Elsa Brandt', kind: 'duel', laps: 2, sky: 4, pace: .84, pay: 50000 },
   { id: 't1', area: 'tokyo', title: 'Shibuya Rush', kind: 'race', laps: 2, sky: 6, pace: .04, pay: 7000 },
   { id: 't2', area: 'tokyo', title: 'Bridge at Dusk', kind: 'race', laps: 2, sky: 7, pace: .12, pay: 9000, rev: true },
-  { id: 't3', area: 'tokyo', title: 'Neon Slide', kind: 'drift', laps: 1, sky: 6, pace: .2, pay: 11000, goals: [5000, 9000, 14000] },
+  { id: 't3', area: 'tokyo', title: 'Neon Slide', kind: 'drift', laps: 1, sky: 6, pace: .2, pay: 11000, goals: [2500, 6000, 12000] },
   { id: 't4', area: 'tokyo', title: 'Kaito Mori', kind: 'duel', laps: 2, sky: 6, pace: .28, pay: 18000 },
   { id: 'f1', area: 'fuji', title: 'Blossom Road', kind: 'race', laps: 2, sky: 8, pace: .24, pay: 11000 },
   { id: 'f2', area: 'fuji', title: 'Chase the Bullet Train', kind: 'time', laps: 1, sky: 8, pace: .34, pay: 13000 },
   { id: 'f3', area: 'fuji', title: 'Red Fuji', kind: 'knock', laps: 9, sky: 9, pace: .44, pay: 17000, rev: true },
   { id: 'f4', area: 'fuji', title: 'Hana Sato', kind: 'duel', laps: 2, sky: 9, pace: .52, pay: 28000 },
   { id: 'h1', area: 'haruna', title: 'Red Leaves', kind: 'race', laps: 2, sky: 10, pace: .5, pay: 18000 },
-  { id: 'h2', area: 'haruna', title: 'Drift King', kind: 'drift', laps: 1, sky: 10, pace: .6, pay: 22000, goals: [6000, 11000, 17000] },
+  { id: 'h2', area: 'haruna', title: 'Drift King', kind: 'drift', laps: 1, sky: 10, pace: .6, pay: 22000, goals: [2200, 5500, 11000] },
   { id: 'h3', area: 'haruna', title: 'Moonlight Run', kind: 'race', laps: 2, sky: 11, pace: .72, pay: 28000, rev: true },
   { id: 'h4', area: 'haruna', title: 'Ren Ishikawa', kind: 'duel', laps: 2, sky: 11, pace: .84, pay: 50000 },
 ];

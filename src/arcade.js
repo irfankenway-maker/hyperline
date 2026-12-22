@@ -105,7 +105,7 @@ export class Arcade {
       else { c.tilt = (c.tilt ?? 0) * Math.max(0, 1 - 12 * dt); c.h = 0; }
       c.sq = (c.sq ?? 0) + (c.sv ?? 0) * dt; c.sv = ((c.sv ?? 0) - c.sq * 260 * dt) * Math.max(0, 1 - 11 * dt); return;
     }
-    c.airT += dt; c.vy -= G * dt; c.h += c.vy * dt; c.tilt += (clamp(c.vy * .022, -.16, .2) - c.tilt) * Math.min(1, dt * 5); if (c.flip && c.airT > c.flip) { c.flip = 0; this.stunt(c, Math.random() * 3 - 1 | 0); }
+    c.airT += dt; c.vy -= G * this.world.low * dt; c.h += c.vy * dt; c.tilt += (clamp(c.vy * .022, -.16, .2) - c.tilt) * Math.min(1, dt * 5); if (c.flip && c.airT > c.flip) { c.flip = 0; this.stunt(c, Math.random() * 3 - 1 | 0); }
     if (c.trick) { c.trick.t += dt / .56; if (c.trick.t >= 1) { c.tricks++; if (c.me) g.onEvent('trick', c.trick); c.last = c.trick.k; c.trick = null; } }
     const floor = up ? rampY(up.u) : 0; if (c.h <= floor && c.vy < 0) { c.h = floor; c.air = false; c.ramp = up?.r ?? null; const hard = -c.vy; c.vy = 0; c.sv = -clamp(hard * .16, .3, 1.7); const cut = c.trick && c.trick.t < .8 && !c.ghost; if (c.trick && !cut) c.tricks++; c.trick = null; const n = cut ? 0 : c.tricks; c.tricks = 0; this.fx.ring({ x: c.x, y: c.y + .1, z: c.z }, hard, c.v, c.dir); if (cut) { c.v *= .72; } else if (n) this.push(c, Math.min(3, n)); if (c.me) { g.stunted(n, cut); g.onEvent('land', { hard, n, cut, t: c.airT }); } }
   }

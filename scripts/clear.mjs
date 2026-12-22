@@ -1,6 +1,6 @@
 // Is the road clear everywhere? Looks for ground poking through any stretch and for scenery standing on the tarmac. node scripts/clear.mjs [ids]
 import { launch, URL_ } from './pw.mjs'; const b = await launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.stack.slice(0, 400))); await p.goto(URL_ + '/?debug'); await p.waitForFunction(() => window.hl, null, { timeout: 60000 });
-for (const id of process.argv[2]?.split(',') ?? ['city', 'coast', 'pass', 'tokyo', 'fuji', 'haruna', 'dino', 'canyon']) console.log(id, JSON.stringify(await p.evaluate(async (id) => {
+for (const id of process.argv[2]?.split(',') ?? ['city', 'coast', 'pass', 'tokyo', 'fuji', 'haruna', 'dino', 'canyon', 'aurora', 'moon']) console.log(id, JSON.stringify(await p.evaluate(async (id) => {
   await hl.race({ ...hl.EVENTS.find((q) => q.area === id), kind: 'race' }); hl.tick(1 / 60); const W = hl.world, T = W.track, V = hl.THREE.Vector3, v = new V(), poke = {}, hit = {}, H = T.half;
   for (let s = 0; s < T.len; s += 3) for (const l of [-H - .5, -H / 2, 0, H / 2, H + .5]) { T.at(s, l, v); const d = W.ground(v.x, v.z) - v.y; if (d > -.12 && !W.inTun(Math.floor(s / T.step) % T.n, 1)) poke[(s / 20 | 0) * 20] = +Math.max(poke[(s / 20 | 0) * 20] ?? -9, d).toFixed(1); }
   const grid = {}; for (let s = 0; s < T.len; s += 2.5) for (let l = -H + .8; l < H; l += 2) { T.at(s, l, v); (grid[`${v.x / 3 | 0},${v.z / 3 | 0}`] ??= []).push([v.x, v.y, v.z, s]); }

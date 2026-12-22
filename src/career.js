@@ -12,6 +12,8 @@ export const AREAS = {
   haruna: { name: 'Mount Haruna', japan: true, line: 'Hairpins, red maples and shrine gates', rival: { name: 'Ren Ishikawa', car: 'ae86', paint: 0, say: 'I deliver tofu on this road every morning. I have never spilled any.', lose: 'You drift like you were born up here.' } },
   dino: { name: 'Lost Valley', wild: true, line: 'Dinosaurs, jungle and a volcano that never sleeps', rival: { name: 'Tara Okoye', car: 'fordgt', paint: 0, say: 'Rule one of the valley: do not be the slowest thing in it.', lose: 'Even the big one stopped to watch that.' } },
   canyon: { name: 'Red Mesa', wild: true, line: 'A canyon with a road on every level', rival: { name: 'Cole Barrett', car: 'aventador', paint: 2, say: 'Long way down on the left. Longer on the right.', lose: 'I will be eating your dust for a week.' } },
+  aurora: { name: 'Aurora Bay', wild: true, line: 'Ice, whales and northern lights', rival: { name: 'Freya Solberg', car: 'p918', paint: 0, say: 'The ice is not slippery. You are just not from here.', lose: 'The whole village is out waving at you. Go on, wave back.' } },
+  moon: { name: 'Moon Base', wild: true, line: 'Low gravity, giant jumps and the Earth overhead', rival: { name: 'Commander Ode', car: 'jesko', paint: 0, say: 'Mind your head on the way up. It takes a while to come down.', lose: 'One small lap for you, one giant headache for me.' } },
 };
 // pace: how quick the others are, 0 a stock Supra, 1 beyond a stock LaFerrari
 export const EVENTS = [
@@ -47,6 +49,14 @@ export const EVENTS = [
   { id: 'm2', area: 'canyon', title: 'Dust Devil', kind: 'drift', laps: 1, sky: 28, pace: .3, pay: 15000, goals: [2500, 7000, 14000] },
   { id: 'm3', area: 'canyon', title: 'Burning Sky', kind: 'race', laps: 2, sky: 29, pace: .52, pay: 22000, rev: true },
   { id: 'm4', area: 'canyon', title: 'Cole Barrett', kind: 'duel', laps: 2, sky: 30, pace: .66, pay: 38000 },
+  { id: 'a1', area: 'aurora', title: 'Thin Ice', kind: 'race', laps: 2, sky: 32, pace: .08, pay: 9000 },
+  { id: 'a2', area: 'aurora', title: 'Whale Watching', kind: 'time', laps: 1, sky: 31, pace: .26, pay: 14000 },
+  { id: 'a3', area: 'aurora', title: 'Midnight Sun', kind: 'knock', laps: 9, sky: 33, pace: .44, pay: 20000, rev: true },
+  { id: 'a4', area: 'aurora', title: 'Freya Solberg', kind: 'duel', laps: 2, sky: 34, pace: .58, pay: 34000 },
+  { id: 'l1', area: 'moon', title: 'Lift-off', kind: 'race', laps: 2, sky: 36, pace: .14, pay: 11000 },
+  { id: 'l2', area: 'moon', title: 'Sideways in Space', kind: 'drift', laps: 1, sky: 37, pace: .34, pay: 16000, goals: [2500, 7000, 14000] },
+  { id: 'l3', area: 'moon', title: 'Dark Side', kind: 'race', laps: 2, sky: 38, pace: .6, pay: 26000, rev: true },
+  { id: 'l4', area: 'moon', title: 'Commander Ode', kind: 'duel', laps: 2, sky: 35, pace: .76, pay: 45000 },
 ];
 // The first event of the first place and of every place in Japan is open from the start; each win opens the next.
 export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;

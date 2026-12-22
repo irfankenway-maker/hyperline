@@ -5,6 +5,7 @@ import { SKY_GLSL, SKIES } from './sky.js';
 import { buildTrack } from './track.js';
 import { tokyoScene, fujiScene, harunaScene } from './japan.js';
 import { WILD } from './wild.js';
+import { FAR } from './far.js';
 import { Life, useStage } from './life.js';
 import { spectacle } from './shows.js';
 
@@ -52,7 +53,7 @@ function boards() {
 }
 
 export function buildWorld(scene, id, palette, reverse = false) {
-  const S = SKIES[palette], X = WILD[id], T = buildTrack(id, reverse), G = new THREE.Group(), R = rng(id.length * 77 + 5), anim = [], n = T.n, half = T.half, [SUN, SKYC, BNC] = S.bake; scene.add(G);
+  const S = SKIES[palette], X = WILD[id] ?? FAR[id], T = buildTrack(id, reverse), G = new THREE.Group(), R = rng(id.length * 77 + 5), anim = [], n = T.n, half = T.half, [SUN, SKYC, BNC] = S.bake; scene.add(G);
   const tokyo = id === 'tokyo', fuji = id === 'fuji', flat = id === 'city' || tokyo, guard = id === 'pass' || fuji || id === 'haruna' || !!X, wet = X ? X.water !== undefined : !guard || fuji;
   const lift = T.deck.map((d, i) => (d || (flat && T.y[i] > 2.2) ? 1 : 0));   // road on legs
   // ---- ground height
@@ -144,7 +145,7 @@ export function buildWorld(scene, id, palette, reverse = false) {
       const c = barC[(q >> 1) % 2], h = guard ? .85 : .95; if (guard && !tu && !dk) { quad(P, C, at(i, v(1.5), .42), at(j, v(1.5), .42), at(j, v(1.42), h), at(i, v(1.42), h), c, sh); if (q % 2 === 0) { const a = at(i, v(1.62), -.2), d = at(i, v(1.62), h), t = T.tan[i], w = .09; quad(P, C, [a[0] - t.x * w, a[1], a[2] - t.z * w], [a[0] + t.x * w, a[1], a[2] + t.z * w], [d[0] + t.x * w, d[1], d[2] + t.z * w], [d[0] - t.x * w, d[1], d[2] - t.z * w], col('#5b4a3c'), sh); } }
       else { quad(P, C, at(i, v(1.3), -.05), at(j, v(1.3), -.05), at(j, v(1.42), h), at(i, v(1.42), h), c, sh); quad(P, C, at(i, v(1.42), h), at(j, v(1.42), h), at(j, v(1.85), h), at(i, v(1.85), h), c, sh); quad(P, C, at(i, v(1.85), h), at(j, v(1.85), h), at(j, v(2.0), -.8), at(i, v(2.0), -.8), c, sh); }
     }
-    if (tu) { const N = 9, pt = (k, a) => at(k, Math.cos(a) * (half + 2.6), Math.sin(a) * 8.2 + .4); for (let w = 0; w < N; w++) { const a = w / N * Math.PI, d = (w + 1) / N * Math.PI, u = pt(i, a), cc = col((q & 1) ? '#7a6a62' : '#85746a').map((x) => x * (.5 + .5 * Math.sin((a + d) / 2))); P.push(...u, ...pt(j, a), ...pt(j, d), ...u, ...pt(j, d), ...pt(i, d)); const k = q % 6 === 0 ? 1.5 : .62; for (let e = 0; e < 6; e++) C.push(cc[0] * k, cc[1] * k * .86, cc[2] * k * .7); } if (q % 4 === 0) { for (const sd of [-1, 1]) { const m = (l, d, k) => at(k, sd * l, d); P.push(...m(3.1, 8, i), ...m(3.1, 8, j), ...m(3.9, 7.7, j), ...m(3.1, 8, i), ...m(3.9, 7.7, j), ...m(3.9, 7.7, i)); for (let e = 0; e < 6; e++) C.push(1, .82, .5); } } }
+    if (tu) { const N = 9, pt = (k, a) => at(k, Math.cos(a) * (half + 2.6), Math.sin(a) * 8.2 + .4); for (let w = 0; w < N; w++) { const a = w / N * Math.PI, d = (w + 1) / N * Math.PI, u = pt(i, a), cc = col((X?.tunC ?? ['#85746a', '#7a6a62'])[q & 1]).map((x) => x * (.5 + .5 * Math.sin((a + d) / 2))); P.push(...u, ...pt(j, a), ...pt(j, d), ...u, ...pt(j, d), ...pt(i, d)); const k = q % 6 === 0 ? 1.5 : .62; for (let e = 0; e < 6; e++) C.push(cc[0] * k, cc[1] * k * (X?.tunC ? 1 : .86), cc[2] * k * (X?.tunC ? 1 : .7)); } if (q % 4 === 0) { for (const sd of [-1, 1]) { const m = (l, d, k) => at(k, sd * l, d); P.push(...m(3.1, 8, i), ...m(3.1, 8, j), ...m(3.9, 7.7, j), ...m(3.1, 8, i), ...m(3.9, 7.7, j), ...m(3.9, 7.7, i)); for (let e = 0; e < 6; e++) C.push(1, .82, .5); } } }
   } tris(P, C); }
   // tunnel portals
   if (tn) for (const [i, d] of [[tn[0], -1], [(tn[0] + tn[1]) % n, 1]]) { const sh = new THREE.Shape(); if (X) { sh.moveTo(-46, -12); sh.lineTo(46, -12); sh.lineTo(42, 14); sh.lineTo(30, 22); sh.lineTo(9, 25); sh.lineTo(-12, 23.5); sh.lineTo(-31, 21); sh.lineTo(-43, 13); } else { sh.moveTo(-34, -6); sh.lineTo(34, -6); sh.lineTo(27, 13); sh.lineTo(13, 19); sh.lineTo(-13, 19); sh.lineTo(-27, 13); } const h = new THREE.Path(), r = half + 2.3; h.moveTo(r, -1); for (let k = 0; k <= 10; k++) h.lineTo(Math.cos(k / 10 * Math.PI) * r, Math.max(-1, Math.sin(k / 10 * Math.PI) * 7.9 + .4)); h.lineTo(-r, -1); sh.holes.push(h); const g = [paint(new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false }), id === 'coast' ? '#e0a878' : X?.portal ?? '#9a90a4')]; for (let k = 0; k < 11; k++) { const a = (k + .5) / 11 * Math.PI; g.push(paint(new THREE.BoxGeometry(1.5, 3.1, 4).rotateZ(a).translate(Math.cos(a) * (r + .8), Math.sin(a) * 8.6 + .4, 1.5), k % 2 ? '#e8d9c2' : '#cdb99c')); } const m = new THREE.Mesh(mergeGeometries(g.map((q) => { q.deleteAttribute('uv'); return q; })), lit); m.position.set(...at(i, 0)); m.rotation.y = -T.head[i]; m.translateZ(d < 0 ? 0 : -3); G.add(m); }
@@ -203,7 +204,7 @@ export function buildWorld(scene, id, palette, reverse = false) {
   if (!flat && X?.birds !== false) { const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -.6, -2.6, 0, .5, 0, 0, .5, 0, 0, -.6, 0, 0, .5, 2.6, 0, .5]), 3)); const bm = new THREE.ShaderMaterial({ uniforms: { t: T0, c: { value: new THREE.Color(id === 'coast' ? '#fff' : '#2a2438') } }, side: THREE.DoubleSide, vertexShader: `uniform float t; void main(){ float ph = instanceMatrix[3][0]; vec3 p = position; p.y += abs(p.x)*.55*sin(t*7.+ph); float a = t*.12 + ph*.02; vec3 o = instanceMatrix[3].xyz; vec4 w = instanceMatrix*vec4(p,0.); float ca=cos(a), sa=sin(a); vec3 q = vec3(w.x+o.x*.0, w.y, w.z); q = vec3(q.x*ca-q.z*sa, q.y, q.x*sa+q.z*ca); vec3 ctr = vec3(o.x + cos(a)*60., o.y + sin(t*.5+ph)*4., o.z + sin(a)*60.); gl_Position = projectionMatrix*viewMatrix*vec4(ctr+q,1.); }`, fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}` }); const L = []; for (let f = 0; f < 5; f++) { const i = R() * n | 0, p = side(i, (R() - .5) * 200, 45 + R() * 30); for (let k = 0; k < 7; k++) L.push({ x: p.x + k * 5 - Math.abs(k - 3) * 2, y: p.y + R() * 4, z: p.z + Math.abs(k - 3) * 6, s: .8 }); } const m = inst(wing, L, bm); m.frustumCulled = false; }
 
   return {
-    id, palette, reverse, track: T, group: G, S, ground, anim, inTun, sun1, life: ctx.life,
+    id, palette, reverse, track: T, group: G, S, ground, anim, inTun, sun1, life: ctx.life, low: X?.low ?? 1,
     update(t, eye) { T0.value = t; for (const f of anim) f(t, eye); },
     dispose() { scene.remove(G); G.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![lit, glowing].includes(o.material)) { o.material.map && o.material.map !== dot && o.material.map.dispose(); o.material.dispose(); } }); },
   };

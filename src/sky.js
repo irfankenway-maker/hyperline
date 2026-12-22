@@ -96,11 +96,35 @@ export const SKIES = [
   // 30 Red Mesa, desert stars
   { sun: [.36, .34, -1], light: [.46, .66, -.5], cols: [[.22,.24,.44],[.44,.38,.52],[.13,.16,.38],[.26,.24,.46],[.04,.07,.25],[.09,.11,.31],[.01,.02,.10]], cloud: [[.18,.18,.40],[.42,.36,.56]], glow: [.52,.50,.62], stars: 1.8, size: .058,
     sunL: ['#c0d0ff', 2.1], hemi: ['#6a7ad0', '#5a3a44', 1.65], fog: .0006, bake: [[.60, .66, .96], [.16, .18, .40], [.14, .08, .10]], dark: .85 },
+  // 31 Aurora Bay, pink and gold on the snow
+  { sun: [.6, .085, -.9], light: [.6, .46, -.5], cols: [[.72,.72,.88],[1,.84,.74],[.60,.64,.88],[1,.70,.72],[.38,.52,.84],[.70,.58,.82],[.12,.28,.62]], cloud: [[.80,.68,.86],[1,.78,.74]], glow: [1,.66,.46], stars: .2, size: .05,
+    sunL: ['#ffd4b4', 3.0], hemi: ['#b4c8f8', '#a4a0b8', 1.9], fog: .00075, bake: [[1.3, .92, .74], [.36, .46, .76], [.18, .18, .26]], dark: 0 },
+  // 32 Aurora Bay, midday, blue and white
+  { sun: [-.5, .42, -.9], light: [-.52, .66, -.42], cols: [[.80,.91,.97],[.98,.97,.94],[.58,.81,.95],[.72,.87,.95],[.20,.54,.87],[.30,.61,.87],[.04,.26,.62]], cloud: [[.97,.99,1],[1,.99,.96]], glow: [1,.92,.72], stars: 0, size: .036,
+    sunL: ['#fff6e6', 3.1], hemi: ['#a8d4fa', '#a0acb8', 1.9], fog: .0006, bake: [[1.12, 1.04, .90], [.32, .46, .66], [.16, .2, .24]], dark: 0 },
+  // 33 Aurora Bay, the sun that will not set, first green in the sky
+  { sun: [-.6, .06, -.9], light: [-.58, .46, -.5], cols: [[.50,.38,.60],[1,.62,.44],[.36,.32,.62],[.98,.44,.46],[.16,.22,.52],[.42,.26,.56],[.04,.10,.32]], cloud: [[.50,.26,.50],[1,.52,.42]], glow: [1,.46,.26], stars: .7, size: .062, au: .45,
+    sunL: ['#ffae88', 2.6], hemi: ['#94a0ea', '#8a6a90', 1.8], fog: .00075, bake: [[1.25, .72, .56], [.32, .34, .66], [.18, .13, .22]], dark: .45 },
+  // 34 Aurora Bay, the northern lights
+  { sun: [.45, .36, -1], light: [.5, .66, -.5], cols: [[.12,.30,.40],[.24,.44,.50],[.08,.20,.36],[.14,.32,.44],[.03,.09,.26],[.05,.15,.32],[.01,.03,.13]], cloud: [[.10,.26,.36],[.22,.46,.48]], glow: [.42,.56,.62], stars: 1.6, size: .05, au: 1.15, cover: .4,
+    sunL: ['#aee8e0', 2.0], hemi: ['#5cb0b8', '#3c4a78', 1.65], fog: .0007, bake: [[.24, .46, .56], [.10, .19, .34], [.08, .09, .17]], dark: .9 },
+  // 35 Moon base, sun just over the crater wall
+  { sun: [.62, .16, -.9], light: [.62, .44, -.5], cols: [[.20,.14,.30],[.44,.28,.38],[.10,.08,.22],[.20,.13,.28],[.03,.03,.12],[.06,.05,.16],[.01,.01,.05]], cloud: [[.10,.08,.2],[.3,.2,.3]], glow: [.75,.6,.5], stars: 1.9, size: .034, mw: .8, cover: 0,
+    sunL: ['#fff0d8', 3.2], hemi: ['#8a86c8', '#6a5a78', 1.5], fog: .00045, bake: [[1.7, 1.42, 1.14], [.20, .19, .36], [.14, .11, .18]], dark: .3 },
+  // 36 Moon base, high sun, black sky
+  { sun: [-.42, .60, -.9], light: [-.5, .78, -.4], cols: [[.13,.16,.30],[.24,.28,.42],[.06,.08,.2],[.10,.13,.26],[.02,.03,.10],[.03,.05,.13],[.004,.008,.04]], cloud: [[.1,.1,.2],[.2,.2,.3]], glow: [.42,.44,.52], stars: 1.6, size: .032, mw: .7, cover: 0,
+    sunL: ['#ffffff', 3.4], hemi: ['#90a0d0', '#74707e', 1.6], fog: .0004, bake: [[1.6, 1.52, 1.44], [.15, .17, .31], [.12, .11, .16]], dark: .25 },
+  // 37 Moon base, long red shadows
+  { sun: [-.62, .09, -.9], light: [-.6, .40, -.5], cols: [[.36,.12,.26],[.66,.28,.28],[.18,.07,.24],[.34,.12,.28],[.05,.03,.15],[.11,.05,.19],[.01,.01,.06]], cloud: [[.2,.08,.2],[.4,.2,.3]], glow: [1,.56,.34], stars: 1.9, size: .036, mw: 1, cover: 0,
+    sunL: ['#ffb48c', 3.0], hemi: ['#8a74d0', '#7a3a58', 1.6], fog: .0005, bake: [[1.75, .98, .72], [.24, .18, .42], [.2, .09, .18]], dark: .45 },
+  // 38 Moon base, night lit by the Earth
+  { sun: [.4, .42, -1], light: [.48, .68, -.5], cols: [[.08,.18,.36],[.14,.28,.48],[.05,.09,.26],[.07,.15,.34],[.02,.03,.15],[.03,.06,.2],[.004,.01,.06]], cloud: [[.06,.1,.22],[.14,.24,.4]], glow: [.3,.44,.62], stars: 2, size: .001, mw: 1.4, cover: 0,
+    sunL: ['#9cc4ff', 2.1], hemi: ['#5a78d8', '#4a3a78', 1.6], fog: .0005, bake: [[.42, .62, 1.0], [.13, .16, .40], [.12, .09, .2]], dark: .9 },
 ];
 // Every place at four times of day: morning, midday, sunset, night
-export const HOURS = { city: [12, 13, 5, 2], coast: [14, 1, 0, 15], pass: [3, 16, 4, 17], tokyo: [18, 19, 7, 6], fuji: [20, 8, 9, 21], haruna: [22, 10, 23, 11], dino: [24, 25, 26, 27], canyon: [28, 16, 29, 30] }, HOUR = ['Morning', 'Midday', 'Sunset', 'Night'];
-{ const deep = { 0: '#1d4a6e', 1: '#0f6f92', 2: '#0b1030', 5: '#221c48', 6: '#0b1230', 7: '#2a2450', 8: '#2b6f92', 9: '#4a3358', 12: '#2c5f86', 13: '#12789a', 14: '#2c6a90', 15: '#0a2140', 18: '#34608a', 19: '#1f7298', 20: '#3a5a8a', 21: '#141a44', 24: '#3f7a6a', 25: '#1f8f8a', 26: '#4a2c3a', 27: '#0f1c30', 28: '#3a7a88', 16: '#1f9a96', 29: '#5a3a4a', 30: '#0e2440' };   // what the water looks like underneath
-  const puff = { 0: '#ffc9b0', 1: '#ffffff', 3: '#ffe6dc', 4: '#a878a8', 5: '#c98aa0', 7: '#c98aa0', 8: '#ffffff', 9: '#ff9a86', 10: '#ffdcb0', 12: '#ffdcd0', 13: '#ffffff', 14: '#ffd0d0', 15: '#3c5074', 16: '#ffffff', 17: '#2c5560', 18: '#ffdcd8', 19: '#ffffff', 20: '#ffc8d0', 21: '#4a4a7c', 22: '#fff0dc', 23: '#e08468', 24: '#fff2d0', 25: '#ffffff', 26: '#c8604a', 27: '#4a2c38', 28: '#ffd0c0', 29: '#ff8a60', 30: '#40406c' };
+export const HOURS = { city: [12, 13, 5, 2], coast: [14, 1, 0, 15], pass: [3, 16, 4, 17], tokyo: [18, 19, 7, 6], fuji: [20, 8, 9, 21], haruna: [22, 10, 23, 11], dino: [24, 25, 26, 27], canyon: [28, 16, 29, 30], aurora: [31, 32, 33, 34], moon: [35, 36, 37, 38] }, HOUR = ['Morning', 'Midday', 'Sunset', 'Night'];
+{ const deep = { 0: '#1d4a6e', 1: '#0f6f92', 2: '#0b1030', 5: '#221c48', 6: '#0b1230', 7: '#2a2450', 8: '#2b6f92', 9: '#4a3358', 12: '#2c5f86', 13: '#12789a', 14: '#2c6a90', 15: '#0a2140', 18: '#34608a', 19: '#1f7298', 20: '#3a5a8a', 21: '#141a44', 24: '#3f7a6a', 25: '#1f8f8a', 26: '#4a2c3a', 27: '#0f1c30', 28: '#3a7a88', 16: '#1f9a96', 29: '#5a3a4a', 30: '#0e2440', 31: '#2c5f8a', 32: '#1580a8', 33: '#2c3a6a', 34: '#0a2c44' };   // what the water looks like underneath
+  const puff = { 0: '#ffc9b0', 1: '#ffffff', 3: '#ffe6dc', 4: '#a878a8', 5: '#c98aa0', 7: '#c98aa0', 8: '#ffffff', 9: '#ff9a86', 10: '#ffdcb0', 12: '#ffdcd0', 13: '#ffffff', 14: '#ffd0d0', 15: '#3c5074', 16: '#ffffff', 17: '#2c5560', 18: '#ffdcd8', 19: '#ffffff', 20: '#ffc8d0', 21: '#4a4a7c', 22: '#fff0dc', 23: '#e08468', 24: '#fff2d0', 25: '#ffffff', 26: '#c8604a', 27: '#4a2c38', 28: '#ffd0c0', 29: '#ff8a60', 30: '#40406c', 31: '#ffd4d8', 32: '#ffffff', 33: '#e0889a' };
   SKIES.forEach((s, i) => { s.deep = deep[i] ?? '#000'; s.puff = puff[i]; }); for (const a in HOURS) HOURS[a].forEach((p, h) => (SKIES[p].hour = h)); }
 for (const s of SKIES) { s.SUN = new THREE.Vector3(...s.sun).normalize(); s.LIGHT = new THREE.Vector3(...s.light).normalize(); }
 // three converts the fog colour to sRGB on its way to the shader, so the number is stored the other way round
@@ -151,10 +175,10 @@ export function makeSky() {
   const geo = new THREE.IcosahedronGeometry(1, 4);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { t: { value: 0 }, P: { value: .5 }, cA: { value: new THREE.Vector3() }, cB: { value: new THREE.Vector3() }, gl: { value: new THREE.Vector3() }, st: { value: 1 }, sz: { value: .05 } },
+    uniforms: { t: { value: 0 }, P: { value: .5 }, cA: { value: new THREE.Vector3() }, cB: { value: new THREE.Vector3() }, gl: { value: new THREE.Vector3() }, st: { value: 1 }, sz: { value: .05 }, au: { value: 0 }, mw: { value: 0 }, cv: { value: 1 } },
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
-      varying vec3 vD; uniform float t, P, st, sz; uniform vec3 cA, cB, gl;
+      varying vec3 vD; uniform float t, P, st, sz, au, mw, cv; uniform vec3 cA, cB, gl;
       ${SKY_GLSL}
       float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
       float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -169,12 +193,15 @@ export function makeSky() {
         // painted cirrus, lit from beneath by the sun
         vec2 uv = d.xz / (max(d.y, 0.0) + 0.16);
         float cl = fbm(uv * vec2(0.9, 2.6) + vec2(t*0.004, 0.0));
-        float band = smoothstep(0.50, 0.74, cl) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.45, 0.9, d.y));
+        float band = smoothstep(0.50, 0.74, cl) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.45, 0.9, d.y)) * cv;
         vec3 lit = mix(cA, cB, smoothstep(-0.4, 1.0, sd));
         c = mix(c, lit, band * 0.6);
         // stars
         vec2 su = d.xz / (d.y + 0.35) * 60.0;
         float str = step(0.985, hash(floor(su))) * (1.0 - smoothstep(0.05, 0.3, length(fract(su)-0.5)));
+        if (mw > 0.0) { float m = dot(d, vec3(0.62, 0.42, 0.66)); float w = exp(-m*m*22.0), k = fbm(su*0.09 + 3.0), k2 = fbm(su*0.24); c += mix(vec3(0.16,0.10,0.34), vec3(0.42,0.34,0.40), k) * w * smoothstep(0.25, 0.8, k*0.7 + k2*0.5) * mw * smoothstep(0.0, 0.25, d.y); }
+        // curtains of light over the far north
+        if (au > 0.0 && d.y > 0.02) { vec2 q = d.xz / (d.y + 0.28); vec3 A = vec3(0.0); for (int i = 0; i < 2; i++) { float f = float(i); float x = q.y*0.9 + f*1.7 + ns(q*vec2(0.8,0.5) + vec2(t*0.05, f*9.0))*2.4 + sin(q.x*0.9 + t*0.11 + f*2.0)*0.55; float fold = pow(1.0 - abs(sin(x*1.35)), 3.2); float ray = 0.55 + 0.45*ns(vec2(q.x*9.0 + x*2.0, t*0.55 + f*5.0)); A += mix(vec3(0.05,0.95,0.42), vec3(0.55,0.16,0.85), smoothstep(0.18, 0.62, d.y + fold*0.12 + f*0.12)) * fold * ray * (0.75 - f*0.25); } c += A * au * smoothstep(0.03, 0.2, d.y) * (1.0 - smoothstep(0.62, 0.95, d.y)); }
         c += str * smoothstep(0.42 - st*0.2, 0.85, d.y) * (1.0 - band) * st;
         // sun: disc and layered glow
         c += gl * exp(-ang*5.0) * 0.55;
@@ -185,7 +212,7 @@ export function makeSky() {
       }`,
   });
   const m = new THREE.Mesh(geo, mat);
-  m.setSky = (i) => { const s = SKIES[i], u = mat.uniforms; u.P.value = i + .5; u.cA.value.set(...s.cloud[0]); u.cB.value.set(...s.cloud[1]); u.gl.value.set(...s.glow); u.st.value = s.stars; u.sz.value = s.size; };
+  m.setSky = (i) => { const s = SKIES[i], u = mat.uniforms; u.P.value = i + .5; u.cA.value.set(...s.cloud[0]); u.cB.value.set(...s.cloud[1]); u.gl.value.set(...s.glow); u.st.value = s.stars; u.sz.value = s.size; u.au.value = s.au ?? 0; u.mw.value = s.mw ?? 0; u.cv.value = s.cover ?? 1; };
   m.frustumCulled = false; m.renderOrder = -10;
   return m;
 }

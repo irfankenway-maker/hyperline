@@ -61,7 +61,7 @@ addEventListener('resize', resize); resize();
 const SCREENS = ['menu', 'career', 'garage', 'pause', 'end', 'play']; let state = 'menu', backTo = 'menu', settingsOnly = false, ev = EVENTS[0], area = 'city', ended = false, coach = [], coachT = 0;
 const say = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('say').replaceChildren(b); }, big = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('big').replaceChildren(b); };
 const label = (el, t) => ($(el).querySelector('span').textContent = t);
-function purse(from) { const el = $('purse'); el.hidden = !['menu', 'career', 'garage', 'end'].includes(state) || (!save.raced && !save.money); if (from === undefined) el.textContent = cash(save.money); else countUp(el, from, save.money, cash); }
+function purse(from) { const el = $('purse'); el.hidden = !['menu', 'garage', 'end'].includes(state) || (!save.raced && !save.money); if (from === undefined) el.textContent = cash(save.money); else countUp(el, from, save.money, cash); }
 let news = () => {};
 function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.visible = s === 'menu'; if (s === 'menu') titleT = 0; if (s !== 'play') { releaseAll(); $('coach').innerHTML = ''; } purse(); paintHints(); news(); }
 async function cover(fn, need = true) { const b = $('boot'), first = !world; if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('whoosh'); await new Promise((r) => setTimeout(r, 600)); } fn(); if (need) { if (debug) tick(.016); readInput(); game.step(.001); renderer.render(scene, cam); await breathe(); } b.className = 'off'; }

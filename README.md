@@ -1,10 +1,11 @@
 # Hyperline
 
-Street racing for the phone browser. Six supercars, three places, twelve career events, all real 3D with three.js.
+Arcade street racing for the phone browser and the Steam Deck. Fourteen real cars, six places (three of them in Japan), 24 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
 
 - `npm run dev` to work on it, `npm run build` to build, `npm run preview` to serve the build on port 4173.
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.
 - `node scripts/shots.mjs` takes pictures of every screen; `node scripts/icons.mjs` renders the icons.
+- `node scripts/arcade.mjs` pictures every item and effect, `scripts/look.mjs` looks round a place, `scripts/lab.mjs` shows a car, `scripts/sounds.mjs` measures the sounds (these need `npm run dev`; set `URL`). `scripts/signs.mjs` draws the Japanese signs, set in Noto Sans JP (SIL Open Font License).
 - `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. Engine and effect sounds are synthesised in `src/audio.js`.
 
 ## Steam Deck
@@ -15,6 +16,6 @@ To ship a new version: raise `version` in `desktop/package.json`, push to main, 
 
 `cd desktop && npm install && npm run build` makes the file from the web game with Electron; `npm test` there plays the finished file on a 1280x800 screen with a pretend controller. `src/pad.js` holds the controller code, which also works in the web version.
 
-Where things are: `src/specs.js` car shapes and figures, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
+Where things are: `src/specs.js` and `src/specs2.js` car shapes and figures, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery (`src/japan.js` for Tokyo, Fuji and Haruna), `src/arcade.js` drift levels, items, ramps and stunts, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
 
 Cars and badges are drawn in code from public photographs and published dimensions. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).

@@ -44,13 +44,15 @@ export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Duel', time: 'Tim
 export const howTo = (e) => ({ race: `${e.laps} laps against five others. Finish in the top three to move on.`, knock: 'Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, one rival. Cross the line first.`, time: 'One lap alone. Chase the ghost, it runs the gold time.', drift: 'One lap. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
 export const DRIVERS = ['Mika', 'Jonas', 'Aisha', 'Dario', 'Priya', 'Tomas', 'Yuki', 'Nadia', 'Marcus', 'Wei'];
 
+// Biscuit lives in Free Play only; the career garage has the real cars.
+export const garageCars = () => (mode.free ? ORDER : ORDER.filter((c) => c !== 'pal'));
 // Free Play has its own save, so switching to it and back leaves the career exactly as it was.
-const FLAG = 'hyperline-free', KEYS = ['hyperline-save-1', 'hyperline-free-1'], fresh = { money: 0, stage: 0, at: 0, stars: {}, best: {}, cars: ['supra', 'pal'], car: 'supra', paint: {}, up: {}, raced: 0, day: '', streak: 0, coached: false, coach2: false, starter: '', pal: { name: 'BISCUIT', n: 12 } };
+const FLAG = 'hyperline-free', KEYS = ['hyperline-save-1', 'hyperline-free-1'], fresh = { money: 0, stage: 0, at: 0, stars: {}, best: {}, cars: ['supra'], car: 'supra', paint: {}, up: {}, raced: 0, day: '', streak: 0, coached: false, coach2: false, starter: '', pal: { name: 'BISCUIT', n: 12 } };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const mode = { free: false }, save = {};
 export const persist = () => { try { localStorage.setItem(KEYS[+mode.free], JSON.stringify(save)); } catch {} };
 export function useSave(free) {
-  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), read(KEYS[+free]) ?? {}); if (!save.cars.includes('pal')) save.cars.push('pal'); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
+  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), read(KEYS[+free]) ?? {}); save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
   PAL.name = cleanName(save.pal.name).trim() || 'BISCUIT'; PAL.n = Math.min(99, Math.max(0, save.pal.n | 0)); try { free ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch {}
 }
 useSave(new URLSearchParams(location.search).get('free') === '1' || (location.protocol === 'app:' && read(FLAG) === 1));

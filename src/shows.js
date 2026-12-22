@@ -11,7 +11,7 @@ export const spectacle = {
   },
   tokyo: ({ life, stage: S, G, anim }) => {
     life.flypast(chopper('#20242e', '#ff3f9a'), 3, { v: 55, y: 18, gap: 22, dur: 10, bob: 2 }).flypast(jet('#eef1f6', '#ff3f6a'), 3, { v: 165, y: 42, trail: 230, dur: 8, tc: ['#ff5fb0', '#ffffff', '#5fd8ff'] });
-    life.fireworks([[575, 95, -420], [470, 110, -470], [690, 100, -440]], { r: 62 }); kaiju({ life, S, G, anim }, 300, 30, 1); skyDragon({ life, S, G }, { x: 300, y: 74, z: 60, r: 300, c: '#ff3f5a', c2: '#ffc83a', v: 34 });
+    life.fireworks([[575, 95, -420], [470, 110, -470], [690, 100, -440]], { r: 62 }); kaiju({ life, S, G, anim }, 300, 30, 1); skyDragon({ life, S, G }, { x: 300, y: 66, z: 60, r: 215, c: '#ff3f5a', c2: '#ffc83a', v: 34 });
   },
   coast: ({ life, shore }) => {
     const dol = quad.fish('#5f7f98', '#e6eef2', 3), wh = quad.fish('#34526e', '#dfe8ee', 13); life.leap(dol, [...Array(9)].map((_, k) => ({ x: -560 + k * 13 + (k % 3) * 6, z: 250 + (k % 3) * 9, yaw: PI / 2 })), { h: 5, len: 15, every: 5 }); life.leap(dol, [...Array(7)].map((_, k) => { const x = 120 + k * 14; return { x, z: shore(x) + 62 + (k % 3) * 9, yaw: -PI / 2 }; }), { h: 5, len: 15, every: 4.6 });

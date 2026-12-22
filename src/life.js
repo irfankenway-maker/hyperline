@@ -105,5 +105,5 @@ export function skyDragon({ life, S: st, G }, { x, y, z, r, c, c2, v }) {
 // a giant that wades about in the bay, for Tokyo: our own monster, part turtle, part mountain
 export function kaiju({ life, S: st, G, anim }) {
   const c = '#3d6a62', c2 = '#a8c47a', g = biped({ h: 5, L: 9, w: 2.1, b: 2.3, c, c2, head: [1.15, 1.2, 1.9], jaw: .5, gait: [.2, 1.5], arm: .25 }); const sh = creature([...[...Array(13)].map((_, i) => { const a = i / 13 * 6.283; return spike(.6, 2.2, cos(a) * 1.9, 6.6 + (i % 3) * .3, .4 + sin(a) * 1.9, sin(a) * .7, i % 2 ? '#7a5a9a' : '#5fd8c8', 5, -cos(a) * .7); }), egg(2.5, 1.6, 2.9, 0, 6, .4, '#4a4660'), spike(.7, 3.4, 0, 7.2, .6, .2, '#5fd8c8', 5)]);
-  const P0 = (k, t, o) => { const a = t * .045; o.x = 575 + cos(a) * 90; o.z = -470 + sin(a) * 46; o.y = -15; o.yaw = atan2(-sin(a), -cos(a) * .5) + sin(t * .3) * .2; o.s = 8.5; o.pitch = sin(t * .75) * .02; }; life.herd(g, 1, P0); life.herd(sh, 1, P0); void st; void G; void anim;
+  const P0 = (k, t, o) => { const a = t * .045; o.x = 575 + cos(a) * 90; o.z = -470 + sin(a) * 46; o.y = -25; o.yaw = atan2(-sin(a), -cos(a) * .5) + sin(t * .3) * .2; o.s = 8.5; o.pitch = sin(t * .75) * .02; }; life.herd(g, 1, P0); life.herd(sh, 1, P0); void st; void G; void anim;
 }

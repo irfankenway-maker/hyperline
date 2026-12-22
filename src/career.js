@@ -65,7 +65,7 @@ export function useSave(free) {
   mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), read(KEYS[+free]) ?? {}); save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
   PAL.name = cleanName(save.pal.name).trim() || 'BISCUIT'; PAL.n = Math.min(99, Math.max(0, save.pal.n | 0)); try { free ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch {}
 }
-useSave(new URLSearchParams(location.search).get('free') === '1' || (location.protocol === 'app:' && read(FLAG) === 1));
+useSave(new URLSearchParams(location.search).get('free') === '1' || read(FLAG) === 1);
 export const UP = { engine: { name: 'Engine', does: 'More speed and pull' }, tyres: { name: 'Tyres', does: 'More grip in corners' }, nitro: { name: 'Nitro', does: 'Longer, stronger boost' } }, MAXUP = 4;
 export const ups = (id) => Object.assign(mode.free ? { engine: MAXUP, tyres: MAXUP, nitro: MAXUP } : { engine: 0, tyres: 0, nitro: 0 }, save.up[id]);
 export const upCost = (id, k) => Math.round((1500 + SPECS[id].price * .045) * [1, 1.8, 3, 5][ups(id)[k]] / 100) * 100;
@@ -73,6 +73,14 @@ export const upCost = (id, k) => Math.round((1500 + SPECS[id].price * .045) * [1
 export const paintOf = (id) => { const v = save.paint[id]; return Array.isArray(v) ? v : SPECS[id].paints[v ?? 0]; };
 export function perf(id, u = ups(id)) { const s = SPECS[id].stats; return { top: s.speed / 3.6 * (1 + .022 * u.engine), acc: (6 + s.accel * 1.15) * (1 + .05 * u.engine), lat: 26 * s.grip * (1 + .035 * u.tyres), hand: s.handling, nitro: s.nitro * (1 + .13 * u.nitro), brake: 26 * (.9 + .1 * s.grip) }; }
 export const pacePerf = (p) => ({ top: 76 + 22 * p, acc: 11.3 + 5 * p, lat: 26 + 9 * p, hand: 1, nitro: 1, brake: 24 });
+// How fast the others are on each difficulty. lo: how much a leading rival eases off for you, hi: how hard a trailing one chases, wait: how long they sit on items.
+export const SKILL = [
+  { name: 'Easy', line: 'Relaxed rivals who rarely attack', lat: .86, top: .95, acc: .9, lo: 1.6, hi: .1, goals: .6, wait: 1.6, pay: 1, calm: .6 },
+  { name: 'Normal', line: 'A fair fight', lat: 1, top: 1, acc: 1, lo: 1, hi: .3, goals: 1, wait: 1, pay: 1 },
+  { name: 'Hard', line: 'Faster rivals, prizes up by a quarter', lat: 1.18, top: 1.05, acc: 1.15, lo: .6, hi: .32, goals: 1.3, wait: .6, pay: 1.25 },
+  { name: 'Expert', line: 'No mercy, prizes up by half', lat: 1.42, top: 1.12, acc: 1.35, lo: .25, hi: .34, goals: 1.6, wait: .35, pay: 1.5 },
+];
+export const foePerf = (pace, k) => { const p = pacePerf(pace); p.lat *= k.lat; p.top *= k.top; p.acc *= k.acc; return p; }, goalsOf = (ev, k) => ev.goals?.map((g) => Math.round(g * k.goals / 100) * 100);
 export const rating = (p) => Math.round(400 + (p.top - 79) * 9 + (p.acc - 11.9) * 42 + (p.lat - 26) * 30);
 export const today = () => new Date().toLocaleDateString('en-CA');
 export function daily() { const d = today(); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const area = Object.keys(AREAS)[h % Object.keys(AREAS).length], pr = rating(perf(save.car)), pace = Math.max(0, Math.min(1, (pr - 380) / 640)); return { id: 'daily', area, title: 'Daily race', kind: 'race', laps: 2, sky: HOURS[area][(h >> 4) % 4], pace, pay: 8000 + 2000 * Math.min(5, save.streak), rev: (h >> 6) % 2 === 1, daily: true }; }

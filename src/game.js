@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeCar } from './cars.js';
 import { dress } from './fx.js';
-import { SPECS, ORDER, AREAS, DRIVERS, perf, pacePerf, mode } from './career.js';
+import { SPECS, ORDER, AREAS, DRIVERS, perf, foePerf, goalsOf, SKILL, mode } from './career.js';
 import { input, settings } from './input.js';
 import { Contact } from './contact.js';
 import { Arcade, LEVELS, levelOf } from './arcade.js';
@@ -37,9 +37,9 @@ export class Game {
   show(id, paint, s = 30, lat = 0) { this.mode = 'show'; this.arcade.reset(); this.arcade.show(false); this.result = null; this.count = 0; this.fx.clear(); this.clearCars(); const c = (this.me = this.addCar(id, paint)); c.s = s; c.lat = lat; this.place(c); this.showT = 0; }
 
   start(ev, mine) {
-    const easy = (this.easy = mode.free); if (easy) ev = { ...ev, pace: ev.pace * .3, goals: ev.goals?.map((g) => Math.round(g * .035) * 10) }; this.mode = 'race'; this.ev = ev; this.result = null; this.fx.clear(); this.clearCars(); const T = this.world.track, half = T.half; this.count = 5.6; this.time = 0; this.order = []; this.points = 0; this.combo = 1; this.comboT = 0; this.run = 0; this.knockT = 36; this.near = 0; this.driftBest = 0; this.style = 0; this.hits = 0; this.endT = 0; this.launch = 0; this.lapT = []; this.lights = 0;
+    const easy = (this.easy = mode.free), sk = (this.sk = SKILL[easy ? 1 : settings.skill] ?? SKILL[1]); if (!easy && ev.goals) ev = { ...ev, goals: goalsOf(ev, sk) }; if (easy) ev = { ...ev, pace: ev.pace * .3, goals: ev.goals?.map((g) => Math.round(g * .035) * 10) }; this.mode = 'race'; this.ev = ev; this.result = null; this.fx.clear(); this.clearCars(); const T = this.world.track, half = T.half; this.count = 5.6; this.time = 0; this.order = []; this.points = 0; this.combo = 1; this.comboT = 0; this.run = 0; this.knockT = 36; this.near = 0; this.driftBest = 0; this.style = 0; this.hits = 0; this.endT = 0; this.launch = 0; this.lapT = []; this.lights = 0;
     const total = (this.dist = ev.laps * T.len), P = perf(mine.id, mine.ups), me = (this.me = this.addCar(mine.id, mine.paint, { me: true, name: 'You', p: P })); me.safe = T.safe(P.lat * GRIP * .97, P.brake * .8, P.top * 1.1);
-    const riv = AREAS[ev.area].rival, base = pacePerf(ev.pace), K = (ev.kind === 'time' ? 1.3 : 1.05 + Math.min(.07, ev.pace * .5)) * ({ haruna: 1.3, fuji: 1.08, pass: 1.06 }[ev.area] ?? 1); this.gold = 0; if (easy) { base.lat *= .62; base.top *= .82; base.acc *= .8; } base.lat *= K; base.top *= (1 + K) / 2; base.acc *= K;   // boosts, pads and drifts count for something
+    const riv = AREAS[ev.area].rival, base = foePerf(ev.pace, sk), K = (ev.kind === 'time' ? 1.3 : 1.05 + Math.min(.07, ev.pace * .5)) * ({ haruna: 1.3, fuji: 1.08, pass: 1.06 }[ev.area] ?? 1); this.gold = 0; if (easy) { base.lat *= .62; base.top *= .82; base.acc *= .8; } base.lat *= K; base.top *= (1 + K) / 2; base.acc *= K;   // boosts, pads and drifts count for something
     const foes = ev.kind === 'race' ? 5 : ev.kind === 'knock' ? 5 : ev.kind === 'duel' || ev.kind === 'time' ? 1 : 0, names = [...DRIVERS].sort(() => Math.random() - .5), pool = ORDER.filter((c) => c !== mine.id && c !== 'pal' && (ev.pace > .3 || SPECS[c].price < 60000));
     for (let k = 0; k < foes; k++) {
       const boss = ev.kind === 'duel', id = boss ? riv.car : ev.kind === 'time' ? mine.id : pool[k % pool.length], paint = SPECS[id].paints[boss ? riv.paint : (k * 2 + 1) % 6], q = boss ? 1.02 : [1.03, 1.005, .985, .965, .94][k] ?? 1, p = { ...base, top: base.top * q, lat: base.lat * q * q };
@@ -90,7 +90,7 @@ export class Game {
 
   // ---- the others
   think(c, dt) {
-    const T = this.world.track, me = this.me, P = c.p, ev = this.ev, gap = me.prog - c.prog, band = c.ghost ? 1 : 1 + clamp((gap - (ev.kind === 'duel' ? -8 : -25)) / (gap > 0 ? 800 : 300), this.easy ? -.28 : -.075 - .04 * (1 - ev.pace), this.easy ? .02 : .3);
+    const T = this.world.track, me = this.me, P = c.p, ev = this.ev, gap = me.prog - c.prog, band = c.ghost ? 1 : 1 + clamp((gap - (ev.kind === 'duel' ? -8 : -25)) / (gap > 0 ? 800 : 300), this.easy ? -.28 : (-.075 - .04 * (1 - ev.pace)) * this.sk.lo, this.easy ? .02 : this.sk.hi);
     const spun = c.spinT > 0, kick = c.over > 0 ? 1.34 : c.boost > 0 ? c.pushK ?? 1.16 : 1; c.boost = Math.max(0, c.boost - dt); c.partT = Math.max(0, (c.partT || 0) - dt); const part = c.partT > 0 ? c.part : 0; let tgt = T.val(c.safe, c.s + c.v * .12) * band * (1 + (kick - 1) * .8) * (1 + part * .16); const top = P.top * band * kick; if (spun) tgt = 9; if (c.zap > 0) tgt = Math.min(tgt, 34); c.wob += dt; let want = T.val(T.line, c.s + c.v * .35) * .9;
     if (c.done || c.out) { tgt = Math.min(tgt, c.out ? 0 : 30); }
     if (!c.ghost) { let near = 1e9; for (const o of this.cars) { if (o === c || o.ghost || o.out) continue; const d = o.prog - c.prog; if (d > -5 && d < 24 && Math.abs(o.lat - c.lat) < 2.7 && d < near && (d > 1 || o.me)) { near = d; const room = T.half - 1.4, side = o.lat > 0 ? -1 : 1; c.offT = clamp(o.lat + side * 3.1, -room, room); c.offK = 1; if (d > 0 && d < 7 && Math.abs(o.lat - c.lat) < 1.8) tgt = Math.min(tgt, Math.max(6, o.v - .5)); } } c.offK = Math.max(0, (c.offK ?? 0) - dt * .7); if (c.offK > 0) want = lerp(want, c.offT, Math.min(1, c.offK * 1.6)); want += Math.sin(c.wob * .5) * .5;

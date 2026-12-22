@@ -14,7 +14,7 @@ Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github
 
 On opening, it puts its own pictures (`desktop/art/`) into the Steam library (`desktop/art.cjs`; check with `node --test desktop/art.test.mjs`).
 
-The Steam Deck version has Free Play in its menu: everything unlocked, slow rivals and strong steering help, with its own save. In the web version add `?free=1` to the address to try it.
+Free Play is in the menu on the phone and the Steam Deck: everything unlocked, slow rivals and strong steering help, with its own save. The career has four difficulty levels in Settings. With a controller, Settings also opens the control layout, where every action can move to any button or stick.
 
 To ship a new version: raise `version` in `desktop/package.json`, push to main, then publish a release tagged `v` plus that version. The workflow builds the file and attaches it.
 

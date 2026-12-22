@@ -1,0 +1,21 @@
+// Left half of the screen steers, the right thumb brakes, slides and boosts. Tilt and full pedals are options. Keys work too.
+export const input = { x: 0, brake: false, nitro: false, gas: false };
+const KEY = 'hyperline-settings';
+export const settings = Object.assign({ tilt: false, pedals: false, line: true, abs: true, help: 1, sens: 1, cam: 0, sound: true, music: true, buzz: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
+export const buzz = (p) => { if (settings.buzz) navigator.vibrate?.(p); };
+const R = 62, keys = new Set(); let sid = null, ox = 0, tx = 0, tilt = 0, hasTilt = false; const held = { brake: false, nitro: false, gas: false };
+export function initInput({ pad, stick, knob, brake, nitro, gas }) {
+  const move = (e) => { let d = e.clientX - ox; if (Math.abs(d) > R) { ox = e.clientX - Math.sign(d) * R; d = Math.sign(d) * R; stick.style.left = `${ox}px`; } knob.style.transform = `translateX(${d}px)`; tx = d / R; };
+  pad.addEventListener('pointerdown', (e) => { if (sid !== null) return; sid = e.pointerId; try { pad.setPointerCapture(sid); } catch {} ox = e.clientX; stick.style.left = `${ox}px`; stick.style.top = `${e.clientY}px`; stick.classList.add('on'); move(e); });
+  pad.addEventListener('pointermove', (e) => { if (e.pointerId === sid) move(e); });
+  const up = (e) => { if (e.pointerId !== sid) return; sid = null; tx = 0; stick.classList.remove('on'); knob.style.transform = ''; }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  for (const [el, k] of [[brake, 'brake'], [nitro, 'nitro'], [gas, 'gas']]) { el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} held[k] = true; el.classList.add('down'); }); const off = () => { held[k] = false; el.classList.remove('down'); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, off); }
+  addEventListener('keydown', (e) => keys.add(e.code)); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', releaseAll); addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('deviceorientation', (e) => { if (!settings.tilt || e.beta == null) return; hasTilt = true; const a = screen.orientation?.angle ?? window.orientation ?? 90, v = a === 270 || a === -90 ? -e.beta : a === 90 ? e.beta : e.gamma; tilt = Math.max(-1, Math.min(1, v / 26)); });
+}
+export function releaseAll() { keys.clear(); held.brake = held.nitro = held.gas = false; tx = 0; sid = null; }
+export function readInput() {
+  const k = (...a) => a.some((c) => keys.has(c)); let x = tx + (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA') ? 1 : 0); if (settings.tilt && hasTilt && sid === null) x += tilt;
+  x = Math.max(-1, Math.min(1, x * settings.sens)); input.x = Math.sign(x) * Math.abs(x) ** 1.35; input.brake = held.brake || k('Space', 'ArrowDown', 'KeyS'); input.nitro = held.nitro || k('ShiftLeft', 'ShiftRight', 'KeyN'); input.gas = held.gas || k('ArrowUp', 'KeyW');
+}

@@ -1,0 +1,156 @@
+// The race: driving, rivals, rules and camera. No page elements in here; news goes out through onEvent.
+import * as THREE from 'three';
+import { makeCar } from './cars.js';
+import { dress } from './fx.js';
+import { SPECS, ORDER, AREAS, DRIVERS, perf, pacePerf } from './career.js';
+import { input, settings } from './input.js';
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lerp = (a, b, t) => a + (b - a) * t, ease = (k, dt) => 1 - Math.exp(-k * dt);
+const A = new THREE.Vector3(), B = new THREE.Vector3(), L = {}, V3 = () => new THREE.Vector3();
+const GEARS = [0, 17, 30, 44, 58, 73, 89, 200];
+
+export class Game {
+  constructor(scene, fx, cam) { Object.assign(this, { scene, fx, cam, cars: [], mode: 'show', t: 0, onEvent: () => {}, slow: 1, garage: null }); this.camP = V3(); this.camL = V3(); this.fov = 60; this.line = this.makeLine(); }
+
+  // ---- the coloured line on the road that says when to brake
+  makeLine() {
+    const N = (this.lnN = 46), g = new THREE.BufferGeometry(); this.lnP = new Float32Array(N * 6); this.lnC = new Float32Array(N * 6); this.lnS = new Float32Array(N * 4); const ix = []; for (let i = 0; i < N - 1; i++) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(this.lnP, 3)); g.setAttribute('c', new THREE.BufferAttribute(this.lnC, 3)); g.setAttribute('q', new THREE.BufferAttribute(this.lnS, 2)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { a: { value: 0 } }, vertexShader: 'attribute vec3 c; attribute vec2 q; varying vec3 vC; varying vec2 vQ; varying float d; void main(){ vC=c; vQ=q; vec4 p = modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position = projectionMatrix*p; }', fragmentShader: 'uniform float a; varying vec3 vC; varying vec2 vQ; varying float d; void main(){ float k = fract(vQ.y/4.2 + abs(vQ.x)*.32); float on = smoothstep(.0,.06,k)*smoothstep(.56,.5,k); gl_FragColor = vec4(vC, on*a*smoothstep(5.,13.,d)*smoothstep(190.,90.,d)*.85);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
+  }
+  paintLine(p) {
+    const T = this.world.track, on = this.mode === 'race' && settings.line && !this.result && this.count <= 0, u = this.line.material.uniforms.a; u.value += ((on ? 1 : 0) - u.value) * .08; this.line.visible = u.value > .02; if (!this.line.visible) return;
+    let v = p.v; const s0 = Math.floor(p.s / 4) * 4, W = .8; for (let i = 0; i < this.lnN; i++) { const s = s0 + 4 + i * 4, l = T.val(T.line, s), safe = T.val(p.safe, s), h = T.headAt(s); T.at(s, l, A); const rx = Math.cos(h), rz = Math.sin(h), o = i * 6; this.lnP.set([A.x - rx * W, A.y + .06, A.z - rz * W, A.x + rx * W, A.y + .06, A.z + rz * W], o); const over = clamp((v - safe) / 9, -1, 1), r = over < 0 ? lerp(1, .05, clamp(-over * 1.6, 0, 1)) : 1, g = over < 0 ? .78 : lerp(.7, .03, over), b = over < 0 ? lerp(.02, .32, clamp(-over * 1.6, 0, 1)) : .02; for (const k of [0, 3]) { this.lnC[o + k] = r; this.lnC[o + k + 1] = g; this.lnC[o + k + 2] = b; } this.lnS.set([-1, s, 1, s], i * 4); }
+    const a = this.line.geometry.attributes; a.position.needsUpdate = a.c.needsUpdate = a.q.needsUpdate = true;
+  }
+
+  // ---- cars
+  addCar(id, paint, o = {}) { const g = dress(makeCar(id, paint), this.world.S.dark, !o.ai); this.scene.add(g); const c = { id, g, u: g.userData, s: 0, lat: 0, i: 0, v: 0, x: 0, z: 0, y: 0, dir: 0, yaw: 0, slip: 0, roll: 0, pitch: 0, steer: 0, prog: 0, lap: 0, nitro: .35, boost: 0, drift: 0, gear: 1, rpm: .2, spin: 0, out: false, done: 0, brake: 0, sk: null, name: '', ...o }; this.cars.push(c); return c; }
+  clearCars() { for (const c of this.cars) { this.scene.remove(c.g); c.u.glow.geometry.dispose(); c.u.glow.material.dispose(); c.u.tailMat.dispose(); c.ghostM?.dispose(); } this.cars = []; this.me = null; }
+  setWorld(w) { this.world = w; this.clearCars(); this.fx.clear(); }
+
+  // A car posed on the road for menus
+  show(id, paint, s = 30, lat = 0) { this.mode = 'show'; this.result = null; this.count = 0; this.fx.clear(); this.clearCars(); const c = (this.me = this.addCar(id, paint)); c.s = s; c.lat = lat; this.place(c); this.showT = 0; }
+
+  start(ev, mine) {
+    this.mode = 'race'; this.ev = ev; this.result = null; this.fx.clear(); this.clearCars(); const T = this.world.track, half = T.half; this.count = 5.6; this.time = 0; this.order = []; this.points = 0; this.combo = 1; this.comboT = 0; this.run = 0; this.knockT = 36; this.near = 0; this.driftBest = 0; this.style = 0; this.hits = 0; this.endT = 0; this.launch = 0; this.lapT = []; this.lights = 0;
+    const total = (this.dist = ev.laps * T.len), P = perf(mine.id, mine.ups), me = (this.me = this.addCar(mine.id, mine.paint, { me: true, name: 'You', p: P })); me.safe = T.safe(P.lat * .97, P.brake * .8, P.top * 1.1);
+    const riv = AREAS[ev.area].rival, base = pacePerf(ev.pace); this.gold = 0;
+    const foes = ev.kind === 'race' ? 5 : ev.kind === 'knock' ? 5 : ev.kind === 'duel' || ev.kind === 'time' ? 1 : 0, names = [...DRIVERS].sort(() => Math.random() - .5), pool = ORDER.filter((c) => c !== mine.id && (ev.pace > .3 || !['laferrari', 'revuelto'].includes(c)));
+    for (let k = 0; k < foes; k++) {
+      const boss = ev.kind === 'duel', id = boss ? riv.car : ev.kind === 'time' ? mine.id : pool[k % pool.length], paint = SPECS[id].paints[boss ? riv.paint : (k * 2 + 1) % 6], q = boss ? 1.02 : [1.03, 1.005, .985, .965, .94][k] ?? 1, p = { ...base, top: base.top * q, lat: base.lat * q * q };
+      const c = this.addCar(id, paint, { ai: true, name: boss ? riv.name.split(' ')[0] : ev.kind === 'time' ? 'Gold' : names[k], p, off: 0, wob: k * 1.7, react: .1 + k * .06, ghost: ev.kind === 'time' }); c.safe = T.safe(p.lat, p.brake * .75, p.top);
+      if (c.ghost) { const m = (c.ghostM = new THREE.MeshBasicMaterial({ color: '#5fe0ff', transparent: true, opacity: .3, depthWrite: false })); c.u.body.traverse((o) => o.isMesh && (o.material = m)); c.u.wheels.forEach((w) => w.spin.children[0] && (w.spin.children[0].material = m)); c.u.glow.visible = c.u.shadow.visible = false; if (c.u.pool) c.u.pool.visible = false; }
+    }
+    if (ev.kind === 'time' || ev.kind === 'race') this.gold = this.simulate(base) * ev.laps;
+    const grid = foes > 1 ? [...this.cars.slice(1), me] : ev.kind === 'time' ? [me, this.cars[1]] : [...this.cars.slice(1), me]; grid.forEach((c, i) => { const row = ev.kind === 'time' ? 0 : i * .5; c.prog = -11 - row * 10; c.lat = foes ? (i % 2 ? 1 : -1) * half * .42 : 0; if (ev.kind === 'time') c.lat = i ? 2 : -2; c.s = T.len + c.prog; this.place(c); });
+    this.fly = 0; this.rank();
+  }
+  simulate(p) { const T = this.world.track, s = T.safe(p.lat, p.brake * .75, p.top); let v = 0, t = 0, d = 0; while (d < T.len) { const w = T.val(s, d); v = v < w ? Math.min(w, v + p.acc * (1 - (v / (p.top * 1.06)) ** 2) * .05) : Math.max(w, v - p.brake * .05); d += v * .05; t += .05; } return t; }
+
+  place(c) { const T = this.world.track; T.at(c.s, c.lat, A); c.x = A.x; c.y = A.y; c.z = A.z; c.dir = c.yaw = T.headAt(c.s); c.i = Math.floor((((c.s % T.len) + T.len) % T.len) / T.step) % T.n; c.slope = 0; c.sk = null; this.pose(c, .001); }
+
+  // ---- your car
+  drive(c, dt) {
+    const T = this.world.track, P = c.p, auto = this.result, x0 = auto ? 0 : input.x; c.steer += (x0 - c.steer) * ease(11, dt); const st = c.steer;
+    T.locate(c.x, c.z, c.i, L); c.i = L.i; const ds = wrap((L.s - c.s) / T.len * Math.PI * 2) / (Math.PI * 2) * T.len; c.s = L.s; c.prog += ds; c.lat = L.lat; c.y = L.y; c.slope = L.slope;
+    const v = Math.max(1, c.v), safe = T.val(c.safe, c.s + v * .22), help = settings.help, brakeIn = !auto && input.brake, gas = auto ? 0 : settings.pedals ? (input.gas ? 1 : 0) : 1;
+    // nitro
+    c.boost = Math.max(0, c.boost - dt); const want = !auto && input.nitro && c.nitro > (c.nos ? 0 : .06); if (want && !c.nos) { this.onEvent('nitro'); this.fx.shake = Math.max(this.fx.shake, .35); } c.nos = want; if (want) c.nitro = Math.max(0, c.nitro - dt * .29 / P.nitro); else if (!auto) c.nitro = Math.min(1, c.nitro + dt * .018);
+    const push = c.nos || c.boost > 0, top = P.top * (push ? 1.17 : 1), acc = P.acc * (push ? 1.75 : 1);
+    // slides
+    if (!c.drift && brakeIn && Math.abs(st) > .3 && c.v > 19) { c.drift = Math.sign(st); c.driftT = 0; c.loose = 0; }
+    if (c.drift) { c.driftT += dt; const into = st * c.drift; c.loose = into < .12 ? c.loose + dt : 0; const tgt = c.drift * clamp(.34 + .34 * into + (brakeIn ? .1 : 0), .12, .78); c.slip += (tgt - c.slip) * ease(4.2, dt); if (c.loose > .22 || c.v < 15 || auto) { if (c.driftT > .9) { c.boost = Math.min(1.1, .25 + c.driftT * .28); this.onEvent('exit', c.driftT); } c.drift = 0; } }
+    else c.slip += (st * .055 - c.slip) * ease(6, dt);
+    const lat = P.lat * (1 + c.v * .0014) * (c.drift ? 1.13 : 1), cap = Math.min(lat / v, .3 + v / 11, 1.5) ;
+    let rate = st * cap * (c.drift ? 1 : .985); if (c.drift) rate = c.drift * cap * clamp(.62 + .5 * st * c.drift, .1, 1.08);
+    const off = wrap(c.dir - L.head); rate += L.k * v * help * (c.drift ? .25 : .55) * (1 - Math.abs(st) * .5); rate -= off * help * .9 * (1 - Math.min(1, Math.abs(st) * 1.6)); rate = clamp(rate, -cap * 1.03, cap * 1.03); c.rate = rate; c.dir += rate * dt;
+    // speed
+    let a = gas * acc * Math.max(-.6, 1 - (v / top) ** 2) - (gas ? 0 : 5); if (c.v > top) a = -7; const over = v - safe; c.brake = 0;
+    if (brakeIn && !c.drift) { a = -P.brake; c.brake = 1; } else if (brakeIn) { a -= 6; c.brake = 1; } if (c.drift) a -= 4.6 + 3.5 * Math.abs(c.slip);
+    if (!brakeIn && help > 0 && settings.abs && over > 1.5 && !c.drift && !push) { a = Math.min(a, -clamp(over * 2.2, 0, 15)); c.brake = over > 4 ? .7 : 0; }
+    if (auto) { a = c.v > 24 ? -12 : -2; const tl = T.val(T.line, c.s + 20); c.dir += clamp((tl - c.lat) * .02 - off * 1.5 + L.k * v, -cap, cap) * dt; c.v = Math.max(c.v, 12); }
+    a -= Math.abs(rate) * v * .06 + c.slope * 9.8; c.v = Math.max(0, c.v + a * dt); c.acc = a;
+    // move, then keep it between the walls
+    c.x += Math.sin(c.dir) * c.v * dt; c.z -= Math.cos(c.dir) * c.v * dt; const lim = T.wall - c.u.W / 2, hx = Math.cos(L.head), hz = Math.sin(L.head); const nl = c.lat + Math.sin(off) * c.v * dt;
+    if (Math.abs(nl) > lim) { const sd = Math.sign(nl), ex = nl - sd * lim; c.x -= hx * ex; c.z -= hz * ex; c.lat = sd * lim; const vn = Math.sin(off) * c.v * sd; if (vn > 0) { c.dir = L.head - sd * Math.min(.09, .02 + vn * .006); c.v = Math.max(0, c.v - vn * (.62 - .2 * help) - 9 * dt); A.set(c.x + hx * sd * c.u.W / 2, c.y + .35, c.z + hz * sd * c.u.W / 2); this.fx.sparks(A, Math.sin(c.dir) * c.v, -Math.cos(c.dir) * c.v, -hx * sd, -hz * sd, Math.min(18, 2 + vn * 1.6 | 0)); if (vn > 3.5 && !auto) { this.fx.shake = Math.min(1, .25 + vn / 16); if (!(this.hitT > 0)) { this.hits++; this.onEvent('hit', vn); } this.hitT = .4; if (c.drift) { c.drift = 0; this.bank(false); } } else if (!auto) this.onEvent('scrape'); } }
+    this.hitT = (this.hitT ?? 0) - dt; const onKerb = Math.abs(c.lat) > T.half - .9 && Math.abs(L.k) > .006; if (onKerb && c.v > 15) this.fx.shake = Math.max(this.fx.shake, .12);
+    c.yaw = c.dir + c.slip; c.roll += (clamp(-rate * v * .0022, -.06, .06) - c.roll) * ease(8, dt); c.pitch += (clamp(-a * .0016, -.03, .035) - c.pitch) * ease(7, dt);
+    // slide score fills the nitro
+    if (c.drift && c.v > 16) { const g = Math.abs(c.slip) * c.v * dt * 13; this.run += g; c.nitro = Math.min(1, c.nitro + dt * (.13 + .2 * Math.abs(c.slip))); this.comboT = 1.7; this.style += g; } else if (this.run > 0 && (this.comboT -= dt) <= 0) this.bank(true); if (c.drift && !this.wasDrift && this.run > 60) { this.combo = Math.min(5, this.combo + 1); this.onEvent('combo', this.combo); } this.wasDrift = c.drift;
+  }
+  bank(ok) { const p = Math.round(this.run * this.combo / 10) * 10; if (ok && p > 0) { this.points += p; this.driftBest = Math.max(this.driftBest, p); if (p >= 150) this.onEvent('bank', { p, combo: this.combo }); } else if (p > 150) this.onEvent('lost'); this.run = 0; this.combo = 1; this.wasDrift = 0; }
+
+  // ---- the others
+  think(c, dt) {
+    const T = this.world.track, me = this.me, P = c.p, ev = this.ev, gap = me.prog - c.prog, band = c.ghost ? 1 : 1 + clamp((gap - (ev.kind === 'duel' ? -8 : -25)) / 300, -.075 - .04 * (1 - ev.pace), .03 + .06 * ev.pace);
+    let tgt = T.val(c.safe, c.s + c.v * .12) * band; const top = P.top * band; c.wob += dt; let want = T.val(T.line, c.s + c.v * .35) * .9;
+    if (c.done || c.out) { tgt = Math.min(tgt, c.out ? 0 : 30); }
+    if (!c.ghost) { let near = 1e9; for (const o of this.cars) { if (o === c || o.ghost || o.out) continue; const d = o.prog - c.prog; if (d > -5 && d < 24 && Math.abs(o.lat - c.lat) < 2.7 && d < near && (d > 1 || o.me)) { near = d; const room = T.half - 1.4, side = o.lat > 0 ? -1 : 1; c.offT = clamp(o.lat + side * 3.1, -room, room); c.offK = 1; if (d > 0 && d < 7 && Math.abs(o.lat - c.lat) < 1.8) tgt = Math.min(tgt, o.v - .5); } } c.offK = Math.max(0, (c.offK ?? 0) - dt * .7); if (c.offK > 0) want = lerp(want, c.offT, Math.min(1, c.offK * 1.6)); want += Math.sin(c.wob * .5) * .5; }
+    c.nos = false; if (ev.kind === 'duel' && !c.done && gap > 4 && tgt > c.v + 6 && c.nitro > 0) { c.nitro -= dt * .4; c.nos = true; } else c.nitro = Math.min(1, c.nitro + dt * .05);
+    const a = P.acc * band * (c.nos ? 1.5 : 1) * Math.max(0, 1 - (c.v / (top * 1.06)) ** 2), v0 = c.v; if (c.v < tgt) c.v = Math.min(tgt, c.v + a * dt); else c.v = Math.max(tgt, c.v - P.brake * 1.05 * dt); c.brake = c.v < v0 - 5 * dt ? 1 : 0;
+    const dl = clamp((want - c.lat) * 1.5, -5.5, 5.5) * Math.min(1, c.v / 12); c.vl = lerp(c.vl ?? 0, dl, ease(5, dt)); c.lat = clamp(c.lat + c.vl * dt, -T.half + 1, T.half - 1); c.s += c.v * dt / (1 - clamp(c.lat * T.val(T.k, c.s), -.3, .3) * 0 ); c.prog += c.v * dt; c.s = ((c.s % T.len) + T.len) % T.len;
+    T.at(c.s, c.lat, A); T.at(c.s + 2, c.lat, B); c.x = A.x; c.y = A.y; c.z = A.z; c.slope = (B.y - A.y) / 2; const k = T.val(T.k, c.s); c.i = Math.floor(c.s / T.step) % T.n; c.dir = T.headAt(c.s) + Math.atan2(c.vl, Math.max(8, c.v)); const g = clamp(k * c.v * c.v / 26, -1, 1); c.slip += (g * (Math.abs(g) > .8 ? .2 : .06) - c.slip) * ease(3, dt); c.yaw = c.dir + c.slip; c.roll = -g * .045; c.pitch += ((c.brake ? .02 : -.008) - c.pitch) * ease(6, dt); c.steer = g * .5;
+    c.drift = Math.abs(c.slip) > .16 && !c.ghost ? 1 : 0;
+  }
+  bump() { // keep cars from sharing the same space
+    const C = this.cars; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a = C[i], b = C[j]; if (a.ghost || b.ghost || a.out || b.out) continue; const T = this.world.track; let ds = wrap((b.s - a.s) / T.len * Math.PI * 2) / (Math.PI * 2) * T.len; const dl = b.lat - a.lat, Ls = (a.u.L + b.u.L) / 2 * .96, Wd = (a.u.W + b.u.W) / 2 * .97; if (Math.abs(ds) > Ls || Math.abs(dl) > Wd) continue;
+      const ox = Wd - Math.abs(dl), oz = Ls - Math.abs(ds), me = a.me ? a : b.me ? b : null, hit = Math.abs(a.v - b.v);
+      if (ox < oz * .55) { const s = Math.sign(dl) || 1; this.nudge(a, -s * ox * .5); this.nudge(b, s * ox * .5); if (me && !this.result) { me.v -= .25; if (!(this.rubT > 0)) this.onEvent('rub', 1); this.rubT = .5; A.set((a.x + b.x) / 2, a.y + .5, (a.z + b.z) / 2); this.fx.sparks(A, Math.sin(me.dir) * me.v, -Math.cos(me.dir) * me.v, 0, 0, 3); } }
+      else { const r = ds > 0 ? a : b, f = ds > 0 ? b : a, dv = r.v - f.v; if (dv > 0) { r.v = f.v - dv * .15; f.v += dv * .45; if (me && dv > 2 && !this.result) { this.fx.shake = Math.max(this.fx.shake, clamp(dv / 18, .15, .7)); this.onEvent('rub', dv); A.set((a.x + b.x) / 2, a.y + .5, (a.z + b.z) / 2); this.fx.sparks(A, Math.sin(me.dir) * me.v, -Math.cos(me.dir) * me.v, 0, 0, 10); } } const p = oz * .5; for (const [c, q] of [[r, -p], [f, p]]) { if (c.me) { c.x += Math.sin(c.dir) * q * .6; c.z -= Math.cos(c.dir) * q * .6; } else { c.s = (c.s + q + T.len) % T.len; c.prog += q; } } } }
+  }
+  nudge(c, d) { const T = this.world.track; if (c.me) { const h = T.headAt(c.s); const n = clamp(c.lat + d, -T.wall + 1, T.wall - 1) - c.lat; c.x += Math.cos(h) * n; c.z += Math.sin(h) * n; c.lat += n; } else c.lat = clamp(c.lat + d, -T.half + .6, T.half - .6); }
+
+  rank() { this.order = this.cars.filter((c) => !c.ghost).sort((a, b) => (a.out - b.out) || (a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog)); this.place_ = this.order.indexOf(this.me) + 1; }
+  left() { return this.cars.filter((c) => !c.out && !c.ghost).length; }
+
+  step(dt) {
+    if (this.mode === 'tour') return; this.t += dt; if (this.mode === 'show' || this.mode === 'garage') { this.showT = (this.showT ?? 0) + dt; return this.showCam(dt); }
+    const T = this.world.track, me = this.me, ev = this.ev; dt *= this.slow;
+    if (this.count > 0) { const c0 = this.count; this.count -= dt; const n = Math.ceil(this.count); if (n !== Math.ceil(c0) && n <= 3 && n > 0) { this.lights = 4 - n; this.onEvent('count', n); } if (input.nitro && this.count < .32 && this.count > -.05) this.launch = 1; if (input.nitro && this.count > .5 && this.count < 3) this.launch = -1; if (this.launch === -1 && !input.nitro) this.launch = 0; me.rpm = lerp(me.rpm, .3 + .25 * Math.abs(Math.sin(this.t * 5)) + (this.count < 1 ? .3 : 0), .1); if (this.count <= 0) { this.onEvent('go', this.launch > 0); if (this.launch > 0) { me.boost = 1.3; me.v = 9; me.nitro = Math.min(1, me.nitro + .2); } } for (const c of this.cars) this.pose(c, dt); return this.raceCam(dt); }
+    if (!this.result) this.time += dt; else this.endT += dt;
+    for (const c of this.cars) { if (c.me) this.drive(c, dt); else if (this.time > c.react || c.v > 0) this.think(c, dt); }
+    this.rubT = (this.rubT ?? 0) - dt; this.bump(); for (const c of this.cars) { this.pose(c, dt); if (!c.done && !c.out && c.prog >= this.dist) { c.done = this.time + (c.me ? 0 : .0001) ; if (!c.me && !c.ghost) this.onEvent('foeDone', c); } }
+    this.tow = false; if (!this.result) {
+      const lap = clamp(Math.floor(me.prog / T.len), 0, ev.laps - 1); if (lap > me.lap) { me.lap = lap; const t = this.time - (this.lapT.at(-1)?.end ?? 0); this.lapT.push({ t, end: this.time }); this.onEvent('lap', { n: lap + 1, last: lap === ev.laps - 1, t }); }
+      const before = this.place_; this.rank(); if (this.time > 2 && this.place_ !== before && this.place_ < before) this.onEvent('pass', this.place_); else if (this.time > 2 && this.place_ > before) this.onEvent('passed', this.place_);
+      for (const c of this.cars) { if (c.me || c.ghost || c.out) continue; const d = c.prog - me.prog, dl = Math.abs(c.lat - me.lat); if (d > 5 && d < 30 && dl < 1.7 && me.v > 35) this.tow = true; if (c.was > 0 && d <= 0 && dl < 2.9 && me.v - c.v > 4 && !(this.rubT > 0)) { this.near++; me.nitro = Math.min(1, me.nitro + .12); this.style += 80; this.onEvent('near'); } c.was = d; }
+      if (this.tow) { me.v += 4.2 * dt; me.nitro = Math.min(1, me.nitro + dt * .07); }
+      if (ev.kind === 'knock' && (this.knockT -= dt) <= 0) { const last = this.order.filter((c) => !c.out).at(-1); last.out = true; this.knockT = 17; if (last.me) this.finish('out'); else { this.onEvent('out', last); if (this.left() === 1) this.finish('win'); } }
+      if (me.done) { this.bank(true); this.lapT.push({ t: this.time - (this.lapT.at(-1)?.end ?? 0), end: this.time }); this.finish('done'); }
+    }
+    for (const c of this.cars) if (c.out && !c.me) { c.gone = (c.gone ?? 0) + dt; if (c.gone > 2.5) c.g.visible = false; }
+    this.slow = this.result && this.endT < 1.1 ? lerp(.25, 1, this.endT / 1.1) : 1; this.paintLine(me); this.raceCam(dt);
+  }
+  finish(r) { const ev = this.ev, me = this.me; this.rank(); let stars = 0; const pl = this.place_; if (ev.kind === 'race') stars = pl <= 3 ? 4 - pl : 0; if (ev.kind === 'duel') stars = pl === 1 ? (this.hits < 3 ? 3 : 2) : 0; if (ev.kind === 'knock') stars = r === 'win' ? 3 : pl <= 2 ? 2 : pl <= 3 ? 1 : 0; if (ev.kind === 'time') stars = this.time <= this.gold ? 3 : this.time <= this.gold * 1.05 ? 2 : this.time <= this.gold * 1.12 ? 1 : 0; if (ev.kind === 'drift') stars = ev.goals.filter((g) => this.points >= g).length;
+    this.result = { how: r, place: pl, stars, time: this.time, best: Math.min(...this.lapT.map((l) => l.t), Infinity), points: this.points, near: this.near, hits: this.hits, style: Math.round(this.style) }; this.endT = 0; this.orbit = me.yaw + 2.6; this.onEvent('finish', this.result); if (stars) { this.world.track.at(me.s + 14, 0, A); this.fx.confetti(A); this.boom = .3; } }
+
+  // ---- put the model where the numbers say, with its smoke, skids and flames
+  pose(c, dt) {
+    const g = c.g, u = c.u, f = c.v; g.position.set(c.x, c.y + .015, c.z); g.rotation.set(Math.atan(c.slope || 0), -c.yaw, 0, 'YXZ'); u.body.rotation.set(-c.pitch, 0, c.roll); u.body.position.y = f > 8 ? Math.sin(this.t * 31 + c.i) * .004 * Math.min(1, f / 50) : 0;
+    c.spin -= f * dt / u.wheels[0].r; for (const w of u.wheels) { w.spin.rotation.x = c.spin; if (w.front) w.steer.rotation.y = -clamp(c.steer * .42 - (c.me ? c.slip * .9 : 0), -.6, .6); }
+    const br = c.brake > 0; u.tailMat.color.setScalar(br ? 1.6 : .8); u.glow.material.opacity = u.glowK * (br ? 1.5 : 1); u.glow.material.size = br ? 2.1 : 1.4;
+    const push = c.nos || c.boost > 0; for (const fl of u.flames) { fl.visible = push; if (push) fl.scale.set(1, 1, .7 + Math.random() * .7 + (c.nos ? .4 : 0)); }
+    // gears
+    let q = 1; while (GEARS[q] < f * (76 / (c.p?.top ?? 76)) && q < 7) q++; if (q !== c.gear) { if (q > c.gear && c.me && f > 5) this.onEvent('shift'); c.gear = q; c.rpm -= q > 1 ? .22 : 0; } const lo = GEARS[q - 1], r = clamp((f * (76 / (c.p?.top ?? 76)) - lo) / ((q === 7 ? 106 : GEARS[q]) - lo), 0, 1); if (this.count <= 0) c.rpm += ((q === 1 ? .15 + .85 * r : .5 + .5 * r) - c.rpm) * ease(9, dt);
+    if (this.mode !== 'race' || c.ghost || !g.visible) return; const slide = (c.drift && f > 14) || (c.brake === 1 && f > 25 && c.me), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+    if (slide) { const tr = SPECS[c.id].track[1], zb = SPECS[c.id].ra - SPECS[c.id].L / 2, wd = SPECS[c.id].tw[1] / 2, now = []; for (const s of [-1, 1]) { const px = c.x + cy * tr * s - sy * zb, pz = c.z + sy * tr * s + cy * zb; now.push({ x: px - cy * wd, y: c.y + .03, z: pz - sy * wd }, { x: px + cy * wd, y: c.y + .03, z: pz + sy * wd }); if (c.drift && Math.random() < dt * (c.me ? 42 : 14)) { A.set(px, c.y, pz); this.fx.puff(A, sy * f, -cy * f, c.me && c.driftT > 1.4 ? '#cfefff' : '#ece6ea', c.me ? 1.15 : .9, 1); } } if (!c.sk) c.sk = now; else if ((now[0].x - c.sk[0].x) ** 2 + (now[0].z - c.sk[0].z) ** 2 > .8) { const al = c.drift ? .5 : .3; this.fx.skid(c.sk[0], c.sk[1], now[0], now[1], al); this.fx.skid(c.sk[2], c.sk[3], now[2], now[3], al); c.sk = now; } } else c.sk = null;
+  }
+
+  // ---- cameras
+  aim(px, py, pz, lx, ly, lz, fov, k) { this.camP.lerp(A.set(px, py, pz), k); this.camL.lerp(B.set(lx, ly, lz), k); const c = this.cam; c.position.copy(this.camP); c.up.set(0, 1, 0); c.lookAt(this.camL); this.fov += (fov - this.fov) * Math.max(k, .06); if (Math.abs(c.fov - this.fov) > .02) { c.fov = this.fov; c.updateProjectionMatrix(); } }
+  raceCam(dt) {
+    const c = this.me, fx = this.fx, T = this.world.track, near = this.near_ ?? 1;
+    if (this.count > 3) { // sweep in from above the grid
+      const u = clamp((5.6 - this.count) / 2.6, 0, 1), e = 1 - (1 - u) ** 3, h = T.headAt(c.s), a = h + lerp(2.6, 0, e), d = lerp(30, 6.6, e); const px = c.x - Math.sin(a) * d, pz = c.z + Math.cos(a) * d; this.aim(px, c.y + lerp(11, 2.35, e), pz, c.x + Math.sin(h) * 6 * e, c.y + 1, c.z - Math.cos(h) * 6 * e, lerp(46, 62, e), 1); return; }
+    if (this.result && this.endT > .7) { this.orbit += dt * .35; const d = 6.4; this.aim(c.x + Math.sin(this.orbit) * d, c.y + 1.5, c.z - Math.cos(this.orbit) * d, c.x + Math.sin(c.yaw) * .8, c.y + .7, c.z - Math.cos(c.yaw) * .8, 50, ease(this.endT < 2 ? 3 : 10, dt)); if (this.boom && this.world.S.dark && (this.boom -= dt) <= 0) { this.boom = .55; T.at(c.s + 120, (Math.random() - .5) * 150, A); fx.firework(A.x, A.y + 70 + Math.random() * 40, A.z, ['#ff5a7a', '#5fe0ff', '#ffd24a', '#b48aff'][Math.random() * 4 | 0]); this.onEvent('boom'); } return; }
+    const push = c.nos || c.boost > 0, sp = clamp(c.v / 90, 0, 1.2); this.lag = lerp(this.lag ?? 0, push ? 1 : 0, ease(3.5, dt)); const back = settings.cam === 1 ? -.1 : 5.9 + sp * .9 + this.lag * .8, high = settings.cam === 1 ? 1.12 : 2.15 - sp * .2;
+    this.cy = this.count > 0 || this.cy === undefined || this.time < .05 ? c.dir : this.cy + wrap(c.dir + c.slip * .35 - this.cy) * ease(7.5, dt); const a = settings.cam === 1 ? c.yaw : this.cy, sx = Math.sin(a), cz = Math.cos(a), la = clamp((c.rate ?? 0) * 3.2, -3.4, 3.4);
+    const j = (fx.shake ** 2) * .5 + (push ? .018 : 0) + sp ** 3 * .008, t = this.t * 40, jx = Math.sin(t * 1.3) * j, jy = Math.sin(t * 1.7 + 1) * j; const px = c.x - sx * back + cz * jx, pz = c.z + cz * back + sx * jx, lx = c.x + sx * 9 + cz * la, lz = c.z - cz * 9 + sx * la;
+    this.aim(px, c.y + high + jy - (c.slope || 0) * back * .8, pz, lx, c.y + (settings.cam === 1 ? 1 : 1.05) + (c.slope || 0) * 9 + jy * .5, lz, 60 + sp * 13 + this.lag * 13, 1); this.cam.rotateZ(clamp(-(c.rate ?? 0) * .05, -.05, .05) + jx * .1);
+  }
+  showCam(dt) {
+    const c = this.me; if (!c) return; if (this.mode === 'garage') { this.spin = (this.spin ?? .6) + dt * (this.drag ? 0 : .22); const G = this.garage, d = 8, a = this.spin; this.zoom = lerp(this.zoom ?? 9, d, ease(3, dt)); const Y = G.y; this.aim(G.x + Math.sin(a) * this.zoom, Y + 1.75, G.z + Math.cos(a) * this.zoom, G.x + Math.cos(a) * (this.shift ?? 0), Y + .32, G.z - Math.sin(a) * (this.shift ?? 0), 42, this.showT < .05 ? 1 : ease(8, dt)); return; }
+    const t = this.showT, a = c.yaw + 2.62 + Math.sin(t * .14) * .5, e = (1 - clamp(t / 1.8, 0, 1)) ** 3, d = 7.6 + e * 9; this.aim(c.x + Math.sin(a) * d, c.y + 1.15 + e * 5 + Math.sin(t * .2) * .15, c.z - Math.cos(a) * d, c.x + Math.cos(a) * (this.shift ?? 0), c.y + (this.lift ?? 1.4), c.z + Math.sin(a) * (this.shift ?? 0), 44, 1); this.pose(c, dt);
+  }
+}

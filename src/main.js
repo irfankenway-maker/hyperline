@@ -10,6 +10,7 @@ import { FX } from './fx.js';
 import { Game } from './game.js';
 import { PAL, NAMES, cleanName } from './pal.js';
 import { LETTERS, WIDTH } from './title.js';
+import { Pace, LIMITS } from './pace.js';
 import { mode, useSave, STARTERS, SPECS, ORDER, garageCars, AREAS, EVENTS, KINDS, howTo, save, persist, UP, MAXUP, ups, upCost, paintOf, perf, foePerf, goalsOf, SKILL, rating, daily, today, open } from './career.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings, buzz, manualGas } from './input.js';
 import { app, pad, initPad, pollPad, listen, stopListening, pressed, light as focusOn } from './pad.js'; import { ACTS, binds, assign, unbind, resetBinds, short, long } from './binds.js';
@@ -224,10 +225,13 @@ tap('free', () => { useSave(!mode.free); ev = nextEv(); hour = null; goMenu(); }
 document.querySelectorAll('.back').forEach((b) => (b.onclick = () => { audio.play('tap'); if (state === 'garage' && !save.cars.includes(view)) view = save.car; picking = null; if (state === 'garage' && backTo === 'career') openCareer(); else goMenu(); }));
 tap('endGarage', () => openGarage('menu')); tap('home', goMenu); tap('retry', () => race(ev)); tap('next', () => { const g = $('next').dataset.go; if (g === 'menu') return goMenu(); if (g === 'retry') return race(ev); if (g === 'next') ev = EVENTS[EVENTS.indexOf(ev) + 1]; openCareer(ev.area); });
 const OPTS = { sTilt: 'tilt', sPedals: 'pedals', sLine: 'line', sAbs: 'abs', sHelp: 'help', sSound: 'sound', sMusic: 'music', sBuzz: 'buzz', sAuto: 'padAuto' };
-function openPause(only) { settingsOnly = only; $('pauseT').textContent = only ? 'Settings' : 'Paused'; label('resume', only ? 'Done' : 'Resume'); $('again').hidden = $('quit').hidden = only; for (const [id, k] of Object.entries(OPTS)) $(id).checked = !!settings[k]; $('sSens').value = settings.sens; paintSkill(); setState('pause'); if (!only) audio.drive(null); }
+function openPause(only) { settingsOnly = only; $('pauseT').textContent = only ? 'Settings' : 'Paused'; label('resume', only ? 'Done' : 'Resume'); $('again').hidden = $('quit').hidden = only; for (const [id, k] of Object.entries(OPTS)) $(id).checked = !!settings[k]; $('sSens').value = settings.sens; paintSkill(); paintFps(); setState('pause'); if (!only) audio.drive(null); }
 $('opts').addEventListener('input', (e) => { const k = OPTS[e.target.id]; if (k) settings[k] = k === 'help' ? +e.target.checked : e.target.checked; else settings.sens = +e.target.value; saveSettings(); Object.assign(audio.prefs, { sound: settings.sound, music: settings.music }); audio.applyPrefs(); audio.play('tap'); });
 // difficulty: rivals, drift targets and prizes. A race already running keeps the one it started with
 const paintSkill = () => { $('skillRow').hidden = mode.free; $('skill').innerHTML = SKILL.map((k, i) => `<button id="lv${i}" class="${k === skill() ? 'on' : ''}" aria-pressed="${k === skill()}"><span>${k.name}</span></button>`).join(''); $('skillP').textContent = skill().line + (!settingsOnly && game.sk !== skill() ? '. Counts from the next race' : ''); };
+// a new limit starts from full sharpness again
+const paintFps = () => { $('fps').innerHTML = LIMITS.map((f) => `<button id="f${f}" class="${f === settings.fps ? 'on' : ''}" aria-pressed="${f === settings.fps}"><span>${f}</span></button>`).join(''); const hz = pace.hz; $('fpsP').textContent = hz && settings.fps > hz * 1.1 ? `Showing about ${hz} right now` : 'Frames per second'; };
+$('fps').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.fps = +b.id.slice(1); saveSettings(); audio.play('tap'); slowMs = 1000 / settings.fps; frames = -90; cool = 0; dpr = Math.min(devicePixelRatio || 1, 2); resize(); paintFps(); if (pad.on) focusOn($(b.id)); });
 $('skill').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.skill = +b.id.slice(2); saveSettings(); audio.play('tap'); paintSkill(); if (pad.on) focusOn($(b.id)); });
 // control layout: a picture of the controller that lights up as you press, and two inputs for every action
 const DOTS = { b0: [262, 92], b1: [280, 74], b2: [244, 74], b3: [262, 56], b12: [58, 57], b13: [58, 91], b14: [41, 74], b15: [75, 74], b8: [112, 44], b9: [208, 44] };
@@ -275,12 +279,13 @@ function tick(dt) {
   if (state === 'play') { paintHud(); stepCoach(dt); if (game.result && !ended && game.endT > 3) finish(); }
   if (state === 'play' && !game.result) { let f = null, n = 0; for (const c of game.cars) { if (c.me || c.ghost || c.out) continue; const k = 1 - Math.hypot(c.x - me.x, c.z - me.z) / 45; if (k > n) { n = k; f = c; } } audio.drive({ type: SPECS[me.id].engine, rpm: me.rpm, load: me.brake ? .1 : .15 + .85 * input.gas, level: me.drift ? me.lv || 0 : 0, jet: me.nos || me.boost > 0 || me.over > 0, slide: me.air ? 0 : me.spinT > 0 ? 1 : me.drift ? .5 + Math.abs(me.slip) : me.brake && me.v > 25 ? .3 : 0, speed: clamp(me.v / 90, 0, 1), nos: me.nos || me.boost > 0, foe: f && { type: SPECS[f.id].engine, rpm: f.rpm, near: n } }); } else audio.drive(null);
 }
+const pace = new Pace(); let cool = 0;
 function frame(t) {
-  requestAnimationFrame(frame); const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return; tick(dt); if (!still()) renderer.render(scene, cam);
-  // drop sharpness, never frame rate, if the phone gets hot
-  if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; const c = Math.min(devicePixelRatio || 1, 2); if (slowMs > 19 && dpr > 1) { dpr = Math.max(1, dpr - .25); resize(); } else if (slowMs < 12 && dpr < c) { dpr = Math.min(c, dpr + .25); resize(); } }
+  requestAnimationFrame(frame); if (!pace.wants(t, settings.fps)) return; const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return; tick(dt); if (!still()) renderer.render(scene, cam);
+  // drop sharpness, never frame rate, if the phone gets hot. A frame limit under 60 is slow on purpose; one over 60 is a goal if the screen can show it
+  if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; cool--; const c = Math.min(devicePixelRatio || 1, 2), gap = 1000 / settings.fps, slow = gap > 17 ? gap * 1.15 : gap < 16 && pace.scr < gap * 1.1 ? gap * 1.3 : 19; if (slowMs > slow && dpr > 1) { dpr = Math.max(1, dpr - .25); cool = 30; resize(); } else if (slowMs < 12 && dpr < c && cool < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
 }
-await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, mode, PAL, EVENTS, SPECS, useSave, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, songAt: audio.songAt, HOURS }; if (!debug) requestAnimationFrame(frame);
+await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, mode, PAL, EVENTS, SPECS, useSave, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, pace, get dpr() { return dpr; }, songAt: audio.songAt, HOURS }; if (!debug) requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });

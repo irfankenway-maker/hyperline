@@ -36,7 +36,7 @@ export const EVENTS = [
   { id: 'f3', area: 'fuji', title: 'Red Fuji', kind: 'knock', laps: 9, sky: 9, pace: .44, pay: 17000, rev: true },
   { id: 'f4', area: 'fuji', title: 'Hana Sato', kind: 'duel', laps: 2, sky: 21, pace: .52, pay: 28000 },
   { id: 'h1', area: 'haruna', title: 'Red Leaves', kind: 'race', laps: 2, sky: 10, pace: .5, pay: 18000 },
-  { id: 'h2', area: 'haruna', title: 'Drift King', kind: 'drift', laps: 1, sky: 23, pace: .6, pay: 22000, goals: [2200, 5500, 11000] },
+  { id: 'h2', area: 'haruna', title: 'Drift King', kind: 'drift', laps: 1, sky: 23, pace: .6, pay: 22000, goals: [1800, 4500, 9000] },
   { id: 'h3', area: 'haruna', title: 'Moonlight Run', kind: 'race', laps: 2, sky: 11, pace: .72, pay: 28000, rev: true },
   { id: 'h4', area: 'haruna', title: 'Ren Ishikawa', kind: 'duel', laps: 2, sky: 22, pace: .84, pay: 50000 },
   { id: 'd1', area: 'dino', title: 'Something in the Ferns', kind: 'race', laps: 2, sky: 25, pace: .06, pay: 9000 },
@@ -62,7 +62,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 export const mode = { free: false }, save = {};
 export const persist = () => { try { localStorage.setItem(KEYS[+mode.free], JSON.stringify(save)); } catch {} };
 export function useSave(free) {
-  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), read(KEYS[+free]) ?? {}); save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
+  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), { roads: 2 }, read(KEYS[+free]) ?? { roads: 2 }); if (Object.keys(save.best).length && !(read(KEYS[+free])?.roads >= 2)) save.best = {}; save.roads = 2; /* the roads changed in 2.4, so old lap times no longer compare */ save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
   PAL.name = cleanName(save.pal.name).trim() || 'BISCUIT'; PAL.n = Math.min(99, Math.max(0, save.pal.n | 0)); try { free ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch {}
 }
 useSave(new URLSearchParams(location.search).get('free') === '1' || read(FLAG) === 1);

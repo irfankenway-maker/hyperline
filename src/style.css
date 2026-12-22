@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 
 /* career */
 #career::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#11101fd9,#11101f88 60%,#11101fb3)}#career>*{position:absolute}
-#areas{left:calc(var(--sl) + 12px);top:var(--st);display:flex;gap:8px}
+#areas{left:calc(var(--sl) + 12px);top:calc(var(--st) - 8px);right:calc(var(--sr) + 6px);display:flex;gap:8px;overflow-x:auto;padding:8px 40px 8px 8px;margin-left:-8px;scrollbar-width:none;touch-action:pan-x;scroll-padding:60px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}#areas::-webkit-scrollbar{display:none}#areas button{flex:none;touch-action:pan-x}#areas .new span::after{content:"New";margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--gold);color:var(--ink);font-size:12px;vertical-align:2px}
 #areas button,#tabs button{position:relative;isolation:isolate;height:44px;padding:0 18px;font-size:17px}#areas button::before,#tabs button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:#2b2848d9;border-radius:4px;transition:background .2s}
 #areas .on,#tabs .on{color:var(--ink)}#areas .on::before,#tabs .on::before{background:var(--cream)}#areas button:disabled{color:#ffffff66}
 #areaT{left:calc(var(--sl) + 12px);top:calc(var(--st) + 54px);font-size:34px;font-weight:800;line-height:1.1}#areaP{left:calc(var(--sl) + 13px);top:calc(var(--st) + 93px);color:var(--cream);font-size:16px}

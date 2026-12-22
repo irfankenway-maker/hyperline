@@ -1,6 +1,6 @@
 # Hyperline
 
-Arcade street racing for the phone browser and the Steam Deck. Twenty-four real cars, a cartoon one in Free Play, six places (three of them in Japan) at four times of day, 24 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
+Arcade street racing for the phone browser and the Steam Deck. Twenty-four real cars, a cartoon one in Free Play, eight places (three in Japan, a valley of dinosaurs, a red canyon) with roads that loop over and under themselves, four times of day, 32 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
 
 - `npm run dev` to work on it, `npm run build` to build, `npm run preview` to serve the build on port 4173.
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.

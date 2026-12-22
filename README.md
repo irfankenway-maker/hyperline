@@ -23,3 +23,5 @@ To ship a new version: raise `version` in `desktop/package.json`, push to main, 
 Where things are: `src/specs.js`, `src/specs2.js` and `src/specs3.js` car shapes and figures, `src/pal.js` Biscuit, our own cartoon car, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery (`src/japan.js` for Tokyo, Fuji and Haruna), `src/arcade.js` drift levels, items, ramps and stunts, `src/sky.js` skies and times of day, `src/contact.js` car against car, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
 
 Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).
+
+Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. `node scripts/pace.mjs` checks it on pretend 60 and 120 Hz screens.

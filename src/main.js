@@ -3,7 +3,7 @@ import '@fontsource/kanit/latin-700-italic.css';
 import '@fontsource/kanit/latin-800-italic.css';
 import './style.css';
 import * as THREE from 'three';
-import { installFog, makeSky, setFogSky, SKIES } from './sky.js';
+import { installFog, makeSky, setFogSky, SKIES, HOURS, HOUR } from './sky.js';
 import { buildWorld } from './world.js';
 import { buildGarage } from './garage.js';
 import { FX } from './fx.js';
@@ -67,20 +67,27 @@ function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s
 async function cover(fn, need = true) { const b = $('boot'), first = !world; if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('whoosh'); await new Promise((r) => setTimeout(r, 600)); } fn(); if (need) { if (debug) tick(.016); readInput(); game.step(.001); renderer.render(scene, cam); await breathe(); } b.className = 'off'; }
 const todo = (e, i) => open(i) && !save.stars[e.id], nextEv = () => EVENTS.find((e, i) => i >= (save.at ?? 0) && todo(e, i)) ?? EVENTS.find(todo) ?? EVENTS[save.at ?? 0], allDone = () => EVENTS.every((e) => save.stars[e.id] > 0);
 
-function goMenu() { const e = nextEv(); return cover(() => { loadWorld(e.area, e.sky, !!e.rev); game.show(save.car, paintOf(save.car), 46, -1); game.shift = 2.5; game.lift = 1.75; setState('menu'); const all = allDone(); label('go', all ? 'Race again' : save.raced ? 'Next race' : 'Race'); $('pitch').textContent = all ? 'Every road is yours. Now go for three stars on all of them.' : save.raced ? `${e.title}, ${KINDS[e.kind].toLowerCase()} at ${AREAS[e.area].name}` : 'Win races, earn money, and work your way up from a Supra to a Chiron.'; $('toDaily').hidden = !save.raced || save.day === today(); }).then(() => audio.music('menu')); }
+// The hour each event is set at, unless you pick another
+let hour = null; const skyOf = (e) => (hour?.e === e ? HOURS[e.area][hour.h] : e.sky), hourOf = (e) => HOURS[e.area].indexOf(skyOf(e));
+function goMenu() { const e = nextEv(); return cover(() => { loadWorld(e.area, skyOf(e), !!e.rev); game.show(save.car, paintOf(save.car), 46, -1); game.shift = 2.5; game.lift = 1.75; setState('menu'); const all = allDone(); label('go', all ? 'Race again' : save.raced ? 'Next race' : 'Race'); $('pitch').textContent = all ? 'Every road is yours. Now go for three stars on all of them.' : save.raced ? `${e.title}, ${KINDS[e.kind].toLowerCase()} at ${AREAS[e.area].name}` : 'Win races, earn money, and work your way up from a Supra to a Chiron.'; $('toDaily').hidden = !save.raced || save.day === today(); }).then(() => audio.music('menu')); }
 
 const STAR = '<path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z"/>', star = (f, n = 0) => `<svg class="${f ? 'f' : ''}" style="--n:${n}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
-function openCareer(a) { ev = ev?.daily || !ev ? nextEv() : ev; area = a ?? (EVENTS.includes(ev) ? ev.area : nextEv().area); if (ev.area !== area) ev = EVENTS.find((e, i) => e.area === area && todo(e, i)) ?? EVENTS.find((e) => e.area === area); return cover(() => { loadWorld(ev.area, ev.sky, !!ev.rev); tour(); setState('career'); paintCareer(true); }, true); }
+function openCareer(a) { ev = ev?.daily || !ev ? nextEv() : ev; area = a ?? (EVENTS.includes(ev) ? ev.area : nextEv().area); if (ev.area !== area) ev = EVENTS.find((e, i) => e.area === area && todo(e, i)) ?? EVENTS.find((e) => e.area === area); return cover(() => { loadWorld(ev.area, skyOf(ev), !!ev.rev); tour(); setState('career'); paintCareer(true); }, true); }
 const tour = () => { game.show(save.car, paintOf(save.car), 60, 0); game.mode = 'tour'; game.tourS = 60; };
 function paintCareer(fresh) {
   $('areas').innerHTML = Object.entries(AREAS).map(([id, x]) => { const i = EVENTS.findIndex((e) => e.area === id); return `<button data-a="${id}" class="${id === area ? 'on' : ''}" ${open(i) ? '' : 'disabled'}><span>${x.name}</span></button>`; }).join(''); $('areaT').textContent = AREAS[area].name; $('areaP').textContent = AREAS[area].line;
   if (fresh) $('list').innerHTML = EVENTS.map((e, i) => e.area !== area ? '' : `<li style="--n:${i % 4}"><button data-i="${i}" ${open(i) ? '' : 'disabled'} aria-label="${e.title}, ${KINDS[e.kind]}, ${open(i) ? `${save.stars[e.id] || 0} of 3 stars` : 'locked'}"><b>${e.title}</b><small>${KINDS[e.kind]}</small><span class="st">${[1, 2, 3].map((k) => star(k <= (save.stars[e.id] || 0))).join('')}</span></button></li>`).join('');
   for (const b of $('list').querySelectorAll('button')) b.classList.toggle('on', EVENTS[b.dataset.i] === ev);
-  const mine = rating(perf(save.car)), need = Math.round(rating(pacePerf(ev.pace)) / 10) * 10, br = $('brief'); br.className = ''; void br.offsetWidth; br.className = 'in'; $('evT').textContent = ev.title; $('evP').textContent = howTo(ev); $('evQ').textContent = ev.kind === 'duel' ? `“${AREAS[ev.area].rival.say}”` : '';
+  const mine = rating(perf(save.car)), need = Math.round(rating(pacePerf(ev.pace)) / 10) * 10, br = $('brief'); br.className = ''; void br.offsetWidth; br.className = 'in'; $('evT').textContent = ev.title; $('evP').textContent = howTo(ev); for (const [i, b] of [...$('hours').children].entries()) { b.classList.toggle('on', i === hourOf(ev)); b.setAttribute('aria-pressed', i === hourOf(ev)); } $('evQ').textContent = ev.kind === 'duel' ? `“${AREAS[ev.area].rival.say}”` : '';
   const best = save.best[ev.id]; $('evD').innerHTML = (ev.kind === 'drift' ? `<dt>Three stars at</dt><dd>${num(ev.goals[2])} points</dd>` : `<dt>Their car rating</dt><dd>about ${need}</dd>`) + `<dt>Your ${SPECS[save.car].name}</dt><dd class="${ev.kind === 'drift' ? '' : mine < need - 45 ? 'hard' : mine > need + 60 ? 'easy' : ''}">${mine}</dd><dt>First prize</dt><dd>${cash(ev.pay)}</dd>${best ? `<dt>Your best</dt><dd>${ev.kind === 'drift' ? num(best) : clock(best)}</dd>` : ''}`;
 }
 $('areas').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled && b.dataset.a !== area) { audio.play('tap'); openCareer(b.dataset.a); } };
-$('list').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; audio.play('tap'); const n = EVENTS[b.dataset.i]; if (n === ev) return; const swap = n.sky !== ev.sky || !!n.rev !== !!ev.rev; ev = n; if (swap) cover(() => { loadWorld(ev.area, ev.sky, !!ev.rev); tour(); paintCareer(); }); else paintCareer(); };
+$('list').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; audio.play('tap'); const n = EVENTS[b.dataset.i]; if (n === ev) return; const swap = skyOf(n) !== skyOf(ev) || !!n.rev !== !!ev.rev; ev = n; if (swap) cover(() => { loadWorld(ev.area, skyOf(ev), !!ev.rev); tour(); paintCareer(); }); else paintCareer(); };
+
+{ const ray = (n, r0, r1, from = 0, to = 360) => [...Array(n)].map((_, i) => { const a = (from + (to - from) * i / (to - from === 360 ? n : n - 1)) * Math.PI / 180, c = Math.cos(a), s = -Math.sin(a); return `M${12 + c * r0} ${(to === 360 ? 12 : 16) + s * r0}L${12 + c * r1} ${(to === 360 ? 12 : 16) + s * r1}`; }).join('');
+  const draw = ['<path class="f" d="M7.500 16a4.500 4.500 0 0 1 9 0z"/><path d="M2 16h20M7 20h10' + ray(5, 7, 9.600, 0, 180) + '"/>', '<circle class="f" cx="12" cy="12" r="4.600"/><path d="' + ray(8, 7.400, 10.300) + '"/>', '<path class="f" d="M7.500 16a4.500 4.500 0 0 1 9 0z"/><path d="M2 16h20M12 2.500v6M9.400 6.200 12 8.800l2.600-2.600M7 20h10"/>', '<path class="f" d="M19.500 14.600A8.200 8.200 0 0 1 9.400 4.500a8.200 8.200 0 1 0 10.100 10.100z"/>'];
+  $('hours').innerHTML = HOUR.map((n, i) => `<button data-h="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${draw[i]}</svg><span>${n}</span></button>`).join(''); }
+$('hours').onclick = (e) => { const b = e.target.closest('button'); if (!b || +b.dataset.h === hourOf(ev)) return; audio.play('tap'); hour = { e: ev, h: +b.dataset.h }; for (const q of $('hours').children) q.classList.toggle('on', q === b); cover(() => { loadWorld(ev.area, skyOf(ev), !!ev.rev); tour(); paintCareer(); }); };
 
 // ---- garage
 let tab = 'cars', view = save.car;
@@ -106,7 +113,7 @@ $('take').onclick = () => { if (save.cars.includes(view)) { save.car = view; per
 // ---- racing
 async function immerse() { try { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} try { await screen.orientation.lock('landscape'); } catch {} try { immerse.wake = await navigator.wakeLock.request('screen'); } catch {} }
 function race(e) {
-  ev = e; immerse(); return cover(() => { loadWorld(e.area, e.sky, !!e.rev); game.start(e, { id: save.car, paint: paintOf(save.car), ups: ups(save.car) }); ended = false; for (const k in memo) delete memo[k]; $('item').classList.remove('full', 'spin', 'in'); $('stunt').replaceChildren(); $('play').style.setProperty('--lv', '#ff9aa0'); $('play').className = `${e.kind === 'time' || e.kind === 'drift' ? 'solo' : ''} ${settings.pedals ? 'pedals' : ''} ${settings.tilt ? 'tilt' : ''}`; $('lights').className = ''; $('say').replaceChildren(); $('big').replaceChildren(); setState('play'); coach = save.coach2 ? [] : STEPS.filter((q) => game.arcade.on || !q.items); coachT = 0; step1 = null; }).then(() => { big(e.title, 'txt2'); audio.music('race'); });
+  ev = e; immerse(); return cover(() => { loadWorld(e.area, skyOf(e), !!e.rev); game.start(e, { id: save.car, paint: paintOf(save.car), ups: ups(save.car) }); ended = false; for (const k in memo) delete memo[k]; $('item').classList.remove('full', 'spin', 'in'); $('stunt').replaceChildren(); $('play').style.setProperty('--lv', '#ff9aa0'); $('play').className = `${e.kind === 'time' || e.kind === 'drift' ? 'solo' : ''} ${settings.pedals ? 'pedals' : ''} ${settings.tilt ? 'tilt' : ''}`; $('lights').className = ''; $('say').replaceChildren(); $('big').replaceChildren(); setState('play'); coach = save.coach2 ? [] : STEPS.filter((q) => game.arcade.on || !q.items); coachT = 0; step1 = null; }).then(() => { big(e.title, 'txt2'); audio.music('race'); });
 }
 game.onEvent = (k, d) => {
   if (k === 'count') { const l = $('lights'); l.className = 'on'; [...l.children].forEach((x, i) => x.classList.toggle('r', i < 4 - d)); audio.play('light'); buzz(20); }
@@ -220,7 +227,7 @@ function frame(t) {
   // drop sharpness, never frame rate, if the phone gets hot
   if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; const c = Math.min(devicePixelRatio || 1, 2); if (slowMs > 19 && dpr > 1) { dpr = Math.max(1, dpr - .25); resize(); } else if (slowMs < 12 && dpr < c) { dpr = Math.min(c, dpr + .25); resize(); } }
 }
-await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, songAt: audio.songAt }; if (!debug) requestAnimationFrame(frame);
+await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, songAt: audio.songAt, HOURS }; if (!debug) requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });

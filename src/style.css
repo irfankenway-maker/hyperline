@@ -86,6 +86,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 .st{display:inline-flex;gap:2px}.st svg{width:17px;height:17px;fill:#ffffff2e}.on .st svg{fill:#11101f2e}.st svg.f,.on .st svg.f{fill:var(--gold)}.on .st svg.f{fill:#e08a00}
 #brief{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 12px);width:min(40vw,350px);display:grid;justify-items:start;gap:7px}#brief.in>*{animation:slideR .5s var(--out) both}
 #brief h3{font-size:30px;font-weight:800;line-height:1.1}#brief p{font-size:16px}#brief blockquote{font-size:17px;color:var(--gold)}#brief blockquote:empty{display:none}
+#hours{display:flex;gap:4px;margin-left:-6px}#hours button{display:flex;align-items:center;gap:7px;min-width:44px;height:44px;padding:0 9px;color:#fff;opacity:.62;transition:opacity .2s,transform .25s var(--out)}#hours svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--out)}#hours .f{fill:currentColor}#hours span{max-width:0;overflow:hidden;font-size:16px;font-weight:700;transition:max-width .35s var(--out)}#hours .on{opacity:1;color:var(--gold)}#hours .on span{max-width:90px}#hours .on svg{transform:rotate(-12deg) scale(1.12)}#hours button:active{transform:scale(.92)}
 #evD{display:grid;grid-template-columns:auto auto;gap:0 18px;font-size:16px;margin-bottom:6px;font-variant-numeric:tabular-nums}#evD dd{margin:0;font-weight:700}#evD .hard{color:#ff8f95}#evD .easy{color:#7dffb0}
 
 /* garage */
@@ -163,3 +164,5 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 #coach em{color:var(--cyan)}#coach .r{right:calc(var(--sr) + 116px);bottom:calc(var(--sb) + 130px);max-width:236px;font-size:16px;line-height:1.2}
 .nav #item{pointer-events:none;width:78px;height:78px;right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 104px)}.nav #item kbd{display:inline-grid;position:absolute;right:-6px;bottom:-4px;margin:0;height:26px;min-width:30px;box-shadow:0 0 0 3px var(--ink)}.nav #coach .r{right:calc(var(--sr) + 100px);bottom:calc(var(--sb) + 170px)}
 @media (prefers-reduced-motion:reduce){#brake.air,#item.full.in,#warn i{animation:none}}
+@media (max-height:400px){#brief{gap:3px}#brief h3{font-size:26px}#brief blockquote{font-size:15px;line-height:1.2}#brief p{line-height:1.2}#evD{line-height:1.2}}
+@media (max-width:760px),(max-height:345px){#areas button{padding:0 9px!important;font-size:14px;white-space:nowrap}#brief blockquote{display:none}#list b{font-size:15px;white-space:nowrap}#list small{font-size:12px}}

@@ -39,21 +39,63 @@ export const SKIES = [
   // 11 Haruna, full moon
   { sun: [-.35, .26, -1], light: [-.5, .62, -.55], cols: [[.16,.22,.40],[.34,.38,.58],[.10,.14,.32],[.20,.24,.46],[.04,.07,.22],[.08,.11,.30],[.01,.02,.10]], cloud: [[.14,.17,.34],[.36,.40,.62]], glow: [.42,.48,.66], stars: 1.4, size: .062,
     sunL: ['#b4c8ff', 2.0], hemi: ['#6a7cc8', '#3a3a5a', 1.6], fog: .00085, bake: [[.52, .62, .98], [.15, .18, .38], [.10, .08, .12]], dark: .85 },
+  // 12 Marina Bay, sunrise over the water
+  { sun: [.62, .10, -.9], light: [.6, .5, -.6], cols: [[.72,.74,.86],[1,.86,.68],[.62,.68,.86],[1,.74,.62],[.40,.54,.82],[.66,.60,.78],[.16,.30,.60]], cloud: [[.82,.72,.84],[1,.80,.66]], glow: [1,.70,.40], stars: 0, size: .05,
+    sunL: ['#ffd8ae', 3.0], hemi: ['#b0c2f0', '#a8907e', 1.9], fog: .0008, bake: [[1.42, 1.04, .74], [.42, .49, .74], [.22, .19, .2]], dark: 0 },
+  // 13 Marina Bay, tropical midday
+  { sun: [-.4, .72, -.8], light: [-.45, .85, -.35], cols: [[.78,.90,.94],[.96,.96,.90],[.58,.82,.93],[.70,.87,.93],[.26,.60,.88],[.34,.65,.88],[.07,.33,.72]], cloud: [[.96,.98,1],[1,.98,.94]], glow: [1,.90,.66], stars: 0, size: .032,
+    sunL: ['#fff6e2', 3.2], hemi: ['#a8d6f6', '#9a968c', 1.95], fog: .00066, bake: [[1.36, 1.26, 1.04], [.44, .55, .70], [.22, .22, .2]], dark: 0 },
+  // 14 Coral Coast, pink sunrise
+  { sun: [.7, .09, -.75], light: [.66, .46, -.55], cols: [[.72,.70,.86],[1,.84,.74],[.62,.62,.86],[1,.70,.70],[.40,.50,.82],[.72,.56,.80],[.16,.27,.60]], cloud: [[.84,.66,.84],[1,.76,.72]], glow: [1,.66,.50], stars: .1, size: .05,
+    sunL: ['#ffd0b4', 3.0], hemi: ['#b4bcf4', '#b88c84', 1.9], fog: .0008, bake: [[1.5, 1.0, .82], [.44, .47, .76], [.24, .17, .18]], dark: 0 },
+  // 15 Coral Coast, moon over the sea
+  { sun: [.35, .30, -1], light: [.45, .62, -.6], cols: [[.16,.28,.44],[.38,.48,.62],[.10,.19,.38],[.22,.32,.52],[.04,.10,.27],[.08,.16,.36],[.01,.03,.13]], cloud: [[.14,.21,.38],[.40,.48,.66]], glow: [.44,.54,.68], stars: 1.4, size: .058,
+    sunL: ['#b8d4ff', 2.0], hemi: ['#6488c8', '#3e4258', 1.6], fog: .0008, bake: [[.52, .68, .98], [.15, .21, .40], [.10, .10, .13]], dark: .85 },
+  // 16 Falcon Pass, crisp midday
+  { sun: [.4, .62, -.9], light: [.5, .78, -.42], cols: [[.80,.89,.96],[.95,.95,.94],[.58,.78,.94],[.70,.84,.94],[.24,.52,.86],[.32,.58,.86],[.06,.25,.62]], cloud: [[.97,.98,1],[1,.98,.95]], glow: [1,.90,.68], stars: 0, size: .032,
+    sunL: ['#fff4de', 3.3], hemi: ['#a6ccf8', '#94907c', 1.9], fog: .00056, bake: [[1.44, 1.30, 1.04], [.38, .50, .70], [.19, .19, .17]], dark: 0 },
+  // 17 Falcon Pass, starlight and a green glow in the north
+  { sun: [-.5, .34, -1], light: [-.52, .66, -.5], cols: [[.13,.34,.40],[.28,.52,.52],[.10,.28,.38],[.18,.44,.46],[.05,.14,.28],[.08,.24,.34],[.01,.03,.12]], cloud: [[.12,.36,.36],[.26,.62,.50]], glow: [.40,.56,.62], stars: 1.6, size: .05,
+    sunL: ['#b0d8ff', 2.0], hemi: ['#5c90b8', '#343c54', 1.6], fog: .00075, bake: [[.48, .70, .92], [.14, .22, .36], [.09, .10, .12]], dark: .85 },
+  // 18 Tokyo, hazy first light
+  { sun: [-.6, .10, -.9], light: [-.58, .5, -.6], cols: [[.80,.74,.84],[1,.86,.76],[.68,.68,.86],[1,.76,.70],[.46,.56,.84],[.72,.64,.82],[.20,.34,.66]], cloud: [[.88,.76,.86],[1,.82,.76]], glow: [1,.72,.52], stars: 0, size: .052,
+    sunL: ['#ffd6b8', 2.9], hemi: ['#bcc4f2', '#a88e8c', 1.9], fog: .0009, bake: [[1.38, 1.02, .82], [.44, .48, .72], [.23, .19, .2]], dark: 0 },
+  // 19 Tokyo, clear spring midday
+  { sun: [.45, .62, -.9], light: [.5, .8, -.4], cols: [[.82,.91,.96],[.98,.95,.92],[.62,.82,.95],[.74,.86,.95],[.30,.60,.90],[.38,.64,.90],[.10,.35,.74]], cloud: [[.97,.98,1],[1,.97,.95]], glow: [1,.90,.72], stars: 0, size: .032,
+    sunL: ['#fff5e6', 3.1], hemi: ['#b0d4f8', '#9c969a', 1.95], fog: .0007, bake: [[1.34, 1.24, 1.06], [.45, .54, .70], [.22, .22, .21]], dark: 0 },
+  // 20 Fuji, pink dawn
+  { sun: [.66, .08, -.9], light: [.6, .46, .3], cols: [[.70,.66,.84],[1,.82,.76],[.58,.58,.84],[1,.68,.72],[.36,.44,.78],[.66,.52,.80],[.14,.22,.56]], cloud: [[.80,.64,.84],[1,.74,.76]], glow: [1,.62,.50], stars: .2, size: .052,
+    sunL: ['#ffccb8', 2.9], hemi: ['#b0b8f4', '#a88a94', 1.9], fog: .0008, bake: [[1.46, .98, .86], [.42, .45, .76], [.22, .17, .19]], dark: 0 },
+  // 21 Fuji, moonlit blossom
+  { sun: [-.5, .36, -.9], light: [-.52, .64, .35], cols: [[.22,.24,.46],[.44,.42,.64],[.14,.16,.38],[.28,.27,.54],[.06,.08,.27],[.12,.13,.36],[.01,.02,.12]], cloud: [[.20,.19,.42],[.46,.42,.66]], glow: [.52,.50,.68], stars: 1.4, size: .06,
+    sunL: ['#c4ccff', 2.0], hemi: ['#7a80d0', '#4a3e5e', 1.65], fog: .00075, bake: [[.58, .64, .98], [.18, .20, .42], [.12, .09, .14]], dark: .85 },
+  // 22 Haruna, misty morning
+  { sun: [-.6, .16, -.9], light: [-.58, .52, -.5], cols: [[.82,.84,.86],[1,.93,.80],[.74,.79,.86],[.98,.88,.78],[.50,.63,.80],[.72,.72,.80],[.24,.40,.64]], cloud: [[.88,.88,.90],[1,.92,.82]], glow: [1,.80,.54], stars: 0, size: .046,
+    sunL: ['#ffe8c4', 2.9], hemi: ['#c0d0ea', '#9c8872', 1.95], fog: .0013, bake: [[1.36, 1.06, .78], [.42, .48, .60], [.22, .18, .15]], dark: 0 },
+  // 23 Haruna, burning dusk
+  { sun: [.6, .06, -.9], light: [.58, .48, -.55], cols: [[.52,.32,.44],[1,.58,.30],[.40,.26,.44],[.96,.38,.30],[.21,.17,.40],[.50,.22,.40],[.07,.07,.24]], cloud: [[.48,.18,.30],[1,.48,.24]], glow: [1,.44,.16], stars: .7, size: .06,
+    sunL: ['#ffa468', 2.5], hemi: ['#9088d4', '#94503e', 1.8], fog: .0008, bake: [[1.36, .70, .42], [.33, .29, .52], [.22, .11, .11]], dark: .55 },
 ];
+// Every place at four times of day: morning, midday, sunset, night
+export const HOURS = { city: [12, 13, 5, 2], coast: [14, 1, 0, 15], pass: [3, 16, 4, 17], tokyo: [18, 19, 7, 6], fuji: [20, 8, 9, 21], haruna: [22, 10, 23, 11] }, HOUR = ['Morning', 'Midday', 'Sunset', 'Night'];
+{ const deep = { 0: '#1d4a6e', 1: '#0f6f92', 2: '#0b1030', 5: '#221c48', 6: '#0b1230', 7: '#2a2450', 8: '#2b6f92', 9: '#4a3358', 12: '#2c5f86', 13: '#12789a', 14: '#2c6a90', 15: '#0a2140', 18: '#34608a', 19: '#1f7298', 20: '#3a5a8a', 21: '#141a44' };   // what the water looks like underneath
+  const puff = { 0: '#ffc9b0', 1: '#ffffff', 3: '#ffe6dc', 4: '#a878a8', 5: '#c98aa0', 7: '#c98aa0', 8: '#ffffff', 9: '#ff9a86', 10: '#ffdcb0', 12: '#ffdcd0', 13: '#ffffff', 14: '#ffd0d0', 15: '#3c5074', 16: '#ffffff', 17: '#2c5560', 18: '#ffdcd8', 19: '#ffffff', 20: '#ffc8d0', 21: '#4a4a7c', 22: '#fff0dc', 23: '#e08468' };
+  SKIES.forEach((s, i) => { s.deep = deep[i] ?? '#000'; s.puff = puff[i]; }); for (const a in HOURS) HOURS[a].forEach((p, h) => (SKIES[p].hour = h)); }
 for (const s of SKIES) { s.SUN = new THREE.Vector3(...s.sun).normalize(); s.LIGHT = new THREE.Vector3(...s.light).normalize(); }
 // three converts the fog colour to sRGB on its way to the shader, so the number is stored the other way round
 export const setFogSky = (fog, i) => { fog.color.r = ((i + .5 + .055) / 1.055) ** 2.4; fog.density = SKIES[i].fog; };
 
 const g3 = (a) => `vec3(${a.map((x) => x.toFixed(4)).join(',')})`;
-const pick = (type, f) => SKIES.map((s, i) => (i < SKIES.length - 1 ? `P < ${i + 1}.0 ? ${f(s)} : ` : f(s))).join('');
+// a balanced search, so two dozen skies cost five comparisons
+const tree = (f, a = 0, b = SKIES.length) => { if (b - a === 1) return f(SKIES[a]); const m = (a + b) >> 1; return `if (P < ${m}.0) { ${tree(f, a, m)} } else { ${tree(f, m, b)} }`; };
 export const SKY_GLSL = /* glsl */ `
-vec3 saSun(float P){ return ${pick('vec3', (s) => g3(s.SUN.toArray()))}; }
+vec3 saSun(float P){ vec3 r; ${tree((s) => `r=${g3(s.SUN.toArray())};`)} return r; }
 vec3 saSkyBase(vec3 d, float P){
   float h = clamp(d.y, 0.0, 1.0);
   float az = dot(normalize(d.xz + 1e-5), normalize(saSun(P).xz)) * 0.5 + 0.5;
   float a2 = az * az;
   vec3 h0, h1, l0, l1, m0, m1, top;
-  ${SKIES.map((s, i) => `${i ? 'else ' : ''}${i < SKIES.length - 1 ? `if (P < ${i + 1}.0) ` : ''}{ h0=${g3(s.cols[0])}; h1=${g3(s.cols[1])}; l0=${g3(s.cols[2])}; l1=${g3(s.cols[3])}; m0=${g3(s.cols[4])}; m1=${g3(s.cols[5])}; top=${g3(s.cols[6])}; }`).join('\n  ')}
+${tree((s) => ['h0', 'h1', 'l0', 'l1', 'm0', 'm1', 'top'].map((v, k) => `${v}=${g3(s.cols[k])};`).join(' '))}
   vec3 c = mix(mix(h0, h1, a2), mix(l0, l1, a2), smoothstep(0.0, 0.13, h));
   c = mix(c, mix(m0, m1, a2), smoothstep(0.08, 0.36, h));
   c = mix(c, top, smoothstep(0.26, 0.85, h));

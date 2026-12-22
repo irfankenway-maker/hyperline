@@ -1,0 +1,31 @@
+// A window around the built web game. Everything is inside the file, so it runs with no internet.
+const { app, BrowserWindow, protocol, session, screen } = require('electron');
+const path = require('node:path'), fs = require('node:fs/promises');
+const ROOT = path.join(__dirname, 'game'), START = 'app://hyperline/' + (process.env.HYPERLINE_DEBUG ? '?debug=live' : '');
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ogg': 'audio/ogg', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+app.setName('Hyperline');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+let win = null;
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { win?.show(); win?.focus(); });
+app.on('window-all-closed', () => app.quit());
+app.whenReady().then(() => {
+  protocol.handle('app', async (req) => {
+    const u = new URL(req.url), f = path.normalize(path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
+    if (!f.startsWith(ROOT + path.sep)) return new Response('', { status: 403 });
+    try { return new Response(await fs.readFile(f), { headers: { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream' } }); } catch { return new Response('', { status: 404 }); }
+  });
+  session.defaultSession.setPermissionRequestHandler((_, name, ok) => ok(name === 'fullscreen' || name === 'pointerLock'));
+  const { width, height } = screen.getPrimaryDisplay().size;
+  win = new BrowserWindow({ width, height, fullscreen: true, backgroundColor: '#11101f', autoHideMenuBar: true, title: 'Hyperline', icon: path.join(ROOT, 'icon-512.png'), webPreferences: { backgroundThrottling: false, spellcheck: false } });
+  win.removeMenu();
+  // The screens are drawn for a phone 850 points wide; scale them so they read the same on the Deck or a television.
+  const fit = () => { const [w, h] = win.getContentSize(); win.webContents.setZoomFactor(Math.max(.8, Math.min(w / 853.333, h / 500))); };
+  win.on('resize', fit); win.webContents.on('did-finish-load', fit); win.webContents.on('dom-ready', fit);
+  win.webContents.on('before-input-event', (e, k) => { if (k.type !== 'keyDown') return; if (k.key === 'F11' || (k.alt && k.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
+  win.webContents.on('will-navigate', (e) => e.preventDefault()); win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('render-process-gone', () => win.reload());
+  win.loadURL(START); win.focus();
+});

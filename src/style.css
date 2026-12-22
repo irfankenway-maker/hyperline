@@ -127,3 +127,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 @media (orientation:portrait){#rotate{display:grid}}
 @media (min-height:560px){#tach{width:150px;height:150px}.screen{font-size:18px}#mini{width:140px;height:140px}#pauseBtn{right:calc(var(--sr) + 140px)}}
 @media (prefers-reduced-motion:reduce){.big::after,#nitro.full .ic{animation:none}}
+
+/* controller: a moving highlight, button hints, and no thumb controls */
+kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--cream);color:var(--ink);font:800 14px Kanit,sans-serif;font-style:normal;margin-right:6px;text-shadow:none;vertical-align:-4px}
+.padset,#nitro kbd{display:none!important}.nav #opts .padset{display:flex!important}.nav .thumb,.nav #pad,.nav #stick,.nav #stickHint,.nav #brake,.nav #gas,.nav #pauseBtn,.nav .back{display:none!important}
+.nav,.nav button,.nav input{cursor:none}.nav.mouse,.nav.mouse button,.nav.mouse input{cursor:default}
+.nav #nitro{width:84px;height:84px;pointer-events:none}.nav #nitro kbd{display:inline-grid!important;position:absolute;right:-2px;bottom:-4px;margin:0;width:26px;height:26px;box-shadow:0 0 0 3px var(--ink)}
+.nav #tach{right:calc(var(--sr) + 96px);width:138px;height:138px}
+.nav button:focus,.nav input:focus{outline:none}
+.nav button:focus{z-index:2}.nav .screen button:focus::before{box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--cyan),0 0 24px #2fd4ffb0;animation:lit .9s ease-in-out infinite alternate}
+.nav .big:focus::before{box-shadow:inset 0 -7px 0 #a90f1a,0 0 0 3px var(--ink),0 0 0 6px var(--cyan),0 0 24px #2fd4ffb0!important}
+.nav button.txt:focus{color:var(--cyan)!important;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
+.nav #opts label{padding:0 10px;margin:0 -10px;border-radius:6px;transition:background .15s}.nav #opts label:focus-within{background:#2fd4ff33;box-shadow:inset 4px 0 0 var(--cyan)}
+@keyframes lit{to{filter:brightness(1.18)}}
+#hints{position:fixed;z-index:3;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) - 4px);display:flex;gap:18px;font-size:16px;text-shadow:0 1px 5px #11101f;pointer-events:none}#hints:empty{display:none}
+#hints span{animation:slideR .5s var(--out) both}#hints kbd+kbd{margin-left:-2px}
+@media (prefers-reduced-motion:reduce){.nav .screen button:focus::before{animation:none}}
+#garage:not([hidden])~#hints,#career:not([hidden])~#hints{right:auto;left:calc(var(--sl) + 16px)}
+.nav #rack{padding:9px 14px 9px 12px;margin:-7px 0 0 -8px;width:calc(min(28vw,240px) + 18px)}
+.nav #coach .r{bottom:calc(var(--sb) + 146px)}#hints span{display:flex;align-items:center}

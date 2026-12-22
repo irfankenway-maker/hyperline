@@ -54,7 +54,7 @@ export class Game {
   drive(c, dt) {
     const T = this.world.track, P = c.p, auto = this.result, x0 = auto ? 0 : input.x; c.steer += (x0 - c.steer) * ease(11, dt); const st = c.steer;
     T.locate(c.x, c.z, c.i, L); c.i = L.i; const ds = wrap((L.s - c.s) / T.len * Math.PI * 2) / (Math.PI * 2) * T.len; c.s = L.s; c.prog += ds; c.lat = L.lat; c.y = L.y; c.slope = L.slope;
-    const v = Math.max(1, c.v), safe = T.val(c.safe, c.s + v * .22), help = settings.help, brakeIn = !auto && input.brake, gas = auto ? 0 : settings.pedals ? (input.gas ? 1 : 0) : 1;
+    const v = Math.max(1, c.v), safe = T.val(c.safe, c.s + v * .22), help = settings.help, brakeIn = !auto && input.brake, gas = auto ? 0 : +input.gas;
     // nitro
     c.boost = Math.max(0, c.boost - dt); const want = !auto && input.nitro && c.nitro > (c.nos ? 0 : .06); if (want && !c.nos) { this.onEvent('nitro'); this.fx.shake = Math.max(this.fx.shake, .35); } c.nos = want; if (want) c.nitro = Math.max(0, c.nitro - dt * .29 / P.nitro); else if (!auto) c.nitro = Math.min(1, c.nitro + dt * .018);
     const push = c.nos || c.boost > 0, top = P.top * (push ? 1.17 : 1), acc = P.acc * (push ? 1.75 : 1);
@@ -66,7 +66,7 @@ export class Game {
     let rate = st * cap * (c.drift ? 1 : .985); if (c.drift) rate = c.drift * cap * clamp(.62 + .5 * st * c.drift, .1, 1.08);
     const off = wrap(c.dir - L.head); rate += L.k * v * help * (c.drift ? .25 : .55) * (1 - Math.abs(st) * .5); rate -= off * help * .9 * (1 - Math.min(1, Math.abs(st) * 1.6)); rate = clamp(rate, -cap * 1.03, cap * 1.03); c.rate = rate; c.dir += rate * dt;
     // speed
-    let a = gas * acc * Math.max(-.6, 1 - (v / top) ** 2) - (gas ? 0 : 5); if (c.v > top) a = -7; const over = v - safe; c.brake = 0;
+    let a = gas * acc * Math.max(-.6, 1 - (v / top) ** 2) - (1 - gas) * 5; if (c.v > top) a = -7; const over = v - safe; c.brake = 0;
     if (brakeIn && !c.drift) { a = -P.brake; c.brake = 1; } else if (brakeIn) { a -= 6; c.brake = 1; } if (c.drift) a -= 4.6 + 3.5 * Math.abs(c.slip);
     if (!brakeIn && help > 0 && settings.abs && over > 1.5 && !c.drift && !push) { a = Math.min(a, -clamp(over * 2.2, 0, 15)); c.brake = over > 4 ? .7 : 0; }
     if (auto) { a = c.v > 24 ? -12 : -2; const tl = T.val(T.line, c.s + 20); c.dir += clamp((tl - c.lat) * .02 - off * 1.5 + L.k * v, -cap, cap) * dt; c.v = Math.max(c.v, 12); }

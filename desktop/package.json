@@ -1,0 +1,27 @@
+{
+  "name": "hyperline-desktop",
+  "productName": "Hyperline",
+  "version": "1.1.0",
+  "description": "Hyperline for Steam Deck and Linux",
+  "homepage": "https://hyperline-ebon.vercel.app",
+  "author": "Hyperline",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "build": "cd .. && npx vite build && cd desktop && rm -rf game && cp -r ../dist game && install-electron && electron-builder --linux AppImage --x64 --publish never",
+    "test": "node test.mjs"
+  },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "app.hyperline.game",
+    "artifactName": "Hyperline-SteamDeck.AppImage",
+    "directories": { "output": "out" },
+    "files": ["main.cjs", "game/**/*", "!game/sw.js"],
+    "electronLanguages": ["en-US"],
+    "compression": "normal",
+    "publish": null,
+    "toolsets": { "appimage": "1.0.3" },
+    "afterPack": "./wrap.cjs",
+    "linux": { "category": "Game", "icon": "../public/icon-512.png", "executableName": "hyperline", "synopsis": "Street racing" }
+  }
+}

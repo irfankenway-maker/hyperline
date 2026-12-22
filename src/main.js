@@ -10,10 +10,11 @@ import { FX } from './fx.js';
 import { Game } from './game.js';
 import { LETTERS, WIDTH } from './title.js';
 import { SPECS, ORDER, AREAS, EVENTS, KINDS, howTo, save, persist, UP, MAXUP, ups, upCost, paintOf, perf, pacePerf, rating, daily, today } from './career.js';
-import { initInput, readInput, releaseAll, input, settings, saveSettings, buzz } from './input.js';
+import { initInput, readInput, releaseAll, input, settings, saveSettings, buzz, manualGas } from './input.js';
+import { app, pad, initPad, pollPad, light as focusOn } from './pad.js';
 import * as audio from './audio.js';
 
-const $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), num = (x) => Math.round(x).toLocaleString('en'), cash = (x) => `$${num(x)}`, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const $ = (id) => document.getElementById(id), dbg = new URLSearchParams(location.search).get('debug'), debug = dbg === '', num = (x) => Math.round(x).toLocaleString('en'), cash = (x) => `$${num(x)}`, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const clock = (t) => isFinite(t) ? `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}` : '', breathe = () => new Promise((r) => setTimeout(r, 40));
 await Promise.all([600, 700, 800].map((w) => document.fonts.load(`italic ${w} 20px Kanit`))).catch(() => {}); await breathe();
 
@@ -51,8 +52,8 @@ const title = (() => {
 })();
 let titleT = 0;
 
-let W, H, dpr = Math.min(devicePixelRatio || 1, 2);
-function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+let W, H, ratio = devicePixelRatio, dpr = Math.min(ratio || 1, 2);
+function resize() { if (ratio !== devicePixelRatio) { ratio = devicePixelRatio; dpr = Math.min(ratio, 2); } ({ width: W, height: H } = $('gl').getBoundingClientRect()); renderer.setPixelRatio(dpr); renderer.setSize(Math.round(W * dpr) / dpr + 1e-4, Math.round(H * dpr) / dpr + 1e-4, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- screens
@@ -60,7 +61,7 @@ const SCREENS = ['menu', 'career', 'garage', 'pause', 'end', 'play']; let state 
 const say = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('say').replaceChildren(b); }, big = (t, c = '') => { const b = document.createElement('b'); b.className = c; b.textContent = t; $('big').replaceChildren(b); };
 const label = (el, t) => ($(el).querySelector('span').textContent = t);
 function purse(from) { const el = $('purse'); el.hidden = !['menu', 'career', 'garage', 'end'].includes(state) || (!save.raced && !save.money); if (from === undefined) el.textContent = cash(save.money); else countUp(el, from, save.money, cash); }
-function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.visible = s === 'menu'; if (s === 'menu') titleT = 0; if (s !== 'play') { releaseAll(); $('coach').innerHTML = ''; } purse(); }
+function setState(s) { state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.visible = s === 'menu'; if (s === 'menu') titleT = 0; if (s !== 'play') { releaseAll(); $('coach').innerHTML = ''; } purse(); paintHints(); }
 async function cover(fn, need = true) { const b = $('boot'), first = !world; if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('whoosh'); await new Promise((r) => setTimeout(r, 600)); } fn(); if (need) { if (debug) tick(.016); readInput(); game.step(.001); renderer.render(scene, cam); await breathe(); } b.className = 'off'; }
 const nextEv = () => EVENTS[Math.min(save.stage, EVENTS.length - 1)], open = (i) => i <= save.stage;
 
@@ -128,8 +129,9 @@ function finish() {
 }
 
 // first race: one hint at a time, each cleared by doing it
-const STEPS = [['l', () => settings.tilt ? 'Tilt the phone to steer' : 'Drag left and right here to steer', () => Math.abs(input.x) > .4], ['r', () => 'The line on the road turns red when you should brake', () => coachT > 4.5], ['r', () => 'Steer and hold Brake to slide round a bend', () => game.me.drift], ['r', () => 'Slides fill the blue ring. Hold it for nitro', () => input.nitro]];
-function stepCoach(dt) { if (!coach || game.count > 0) return; coachT += dt; if (coachT < .01 + dt) $('coach').innerHTML = `<span class="${STEPS[coach - 1][0]}">${STEPS[coach - 1][1]()}</span>`; if (STEPS[coach - 1][2]() || coachT > 16) { coach = coach < STEPS.length ? coach + 1 : 0; coachT = 0; $('coach').innerHTML = ''; } }
+const STEPS = [['l', () => pad.on ? (manualGas() ? 'Hold <kbd>R2</kbd> for gas and steer with the left stick' : 'Steer with the left stick') : settings.tilt ? 'Tilt the phone to steer' : 'Drag left and right here to steer', () => Math.abs(input.x) > .4], ['r', () => 'The line on the road turns red when you should brake', () => coachT > 4.5], ['r', () => pad.on ? 'Steer and hold <kbd>L2</kbd> to slide round a bend' : 'Steer and hold Brake to slide round a bend', () => game.me.drift], ['r', () => pad.on ? 'Slides fill the blue ring. Hold <kbd>A</kbd> for nitro' : 'Slides fill the blue ring. Hold it for nitro', () => input.nitro]];
+let idle = 0;
+function stepCoach(dt) { if (pad.on && manualGas() && game.count <= 0 && !game.result && !input.gas && game.me.v < 3) { if ((idle += dt) > 1.6) { idle = -2; say('Hold R2 for gas', 'cy'); } } else idle = 0; if (!coach || game.count > 0) return; coachT += dt; if (coachT < .01 + dt) $('coach').innerHTML = `<span class="${STEPS[coach - 1][0]}">${STEPS[coach - 1][1]()}</span>`; if (STEPS[coach - 1][2]() || coachT > 16) { coach = coach < STEPS.length ? coach + 1 : 0; coachT = 0; $('coach').innerHTML = ''; } }
 
 // ---------------------------------------------------------------- HUD: touch the page only when a value changes
 const memo = {}, set = (k, v, fn) => { if (memo[k] !== v) { memo[k] = v; fn(v); } }, tc = $('tach').getContext('2d'), mc = $('mini').getContext('2d'); let mapImg = null, mapF = null;
@@ -154,18 +156,33 @@ const tap = (id, f) => ($(id).onclick = () => { audio.startAudio(); audio.play('
 tap('go', () => race(nextEv())); tap('toCareer', () => { ev = nextEv(); openCareer(); }); tap('toGarage', () => openGarage('menu')); tap('toDaily', () => race(daily())); tap('launch', () => race(ev));
 document.querySelectorAll('.back').forEach((b) => (b.onclick = () => { audio.play('tap'); if (state === 'garage' && !save.cars.includes(view)) view = save.car; if (state === 'garage' && backTo === 'career') openCareer(); else goMenu(); }));
 tap('endGarage', () => openGarage('menu')); tap('home', goMenu); tap('retry', () => race(ev)); tap('next', () => { const g = $('next').dataset.go; if (g === 'menu') return goMenu(); if (g === 'retry') return race(ev); if (g === 'next') ev = EVENTS[EVENTS.indexOf(ev) + 1]; openCareer(ev.area); });
-const OPTS = { sTilt: 'tilt', sPedals: 'pedals', sLine: 'line', sAbs: 'abs', sHelp: 'help', sCam: 'cam', sSound: 'sound', sMusic: 'music', sBuzz: 'buzz' };
+const OPTS = { sTilt: 'tilt', sPedals: 'pedals', sLine: 'line', sAbs: 'abs', sHelp: 'help', sCam: 'cam', sSound: 'sound', sMusic: 'music', sBuzz: 'buzz', sAuto: 'padAuto' };
 function openPause(only) { settingsOnly = only; $('pauseT').textContent = only ? 'Settings' : 'Paused'; label('resume', only ? 'Done' : 'Resume'); $('again').hidden = $('quit').hidden = only; for (const [id, k] of Object.entries(OPTS)) $(id).checked = !!settings[k]; $('sSens').value = settings.sens; setState('pause'); if (!only) audio.drive(null); }
 $('opts').addEventListener('input', (e) => { const k = OPTS[e.target.id]; if (k) settings[k] = k === 'help' || k === 'cam' ? +e.target.checked : e.target.checked; else settings.sens = +e.target.value; saveSettings(); Object.assign(audio.prefs, { sound: settings.sound, music: settings.music }); audio.applyPrefs(); audio.play('tap'); });
 tap('opt', () => openPause(true)); $('pauseBtn').onclick = () => state === 'play' && !game.result && openPause(false);
 tap('resume', () => { if (settingsOnly) { setState('menu'); titleT = 1; return; } setState('play'); $('play').classList.toggle('pedals', settings.pedals); $('play').classList.toggle('tilt', settings.tilt); }); tap('again', () => race(ev)); tap('quit', () => (ev.daily || !save.raced ? goMenu() : openCareer()));
-Object.assign(audio.prefs, { sound: settings.sound, music: settings.music }); addEventListener('pointerdown', () => audio.startAudio(), { once: true }); addEventListener('keydown', (e) => { audio.startAudio(); if (e.code === 'Escape' && state === 'play' && !game.result) openPause(false); else if (e.code === 'Escape' && state === 'pause') $('resume').click(); });
+Object.assign(audio.prefs, { sound: settings.sound, music: settings.music }); addEventListener('pointerdown', () => audio.startAudio(), { once: true }); addEventListener('keydown', (e) => { audio.startAudio(); if (e.code === 'Escape' && state === 'play' && !game.result) openPause(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play' && !game.result) openPause(false); audio.suspend(); } else audio.resume(); });
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), brake: $('brake'), nitro: $('nitro'), gas: $('gas') });
+
+// ---------------------------------------------------------------- controller
+const K = (k, t) => `<span><kbd>${k}</kbd>${t}</span>`;
+function paintHints() { $('hints').innerHTML = !pad.on || state === 'play' ? '' : K('A', 'Select') + (state === 'career' || state === 'garage' ? K('B', 'Back') : state === 'pause' ? K('B', settingsOnly ? 'Done' : 'Resume') : '') + (state === 'career' ? K('L1</kbd><kbd>R1', 'Place') : state === 'garage' ? K('L1</kbd><kbd>R1', 'Tabs') + K('R', 'Turn the car') : ''); }
+const goBack = () => { if (state === 'pause') $('resume').click(); else if (state === 'career' || state === 'garage') $(state).querySelector('.back').click(); else if (state === 'end') $('home').click(); };
+initPad({
+  state: () => state, wake: () => audio.startAudio(), mode: () => { paintHints(); if (coach) coachT = 0; }, lost: () => state === 'play' && !game.result && openPause(false), back: goBack,
+  start: () => { if (state === 'play') { if (!game.result) openPause(false); } else if (state === 'pause') $('resume').click(); else if (state === 'menu') $('go').click(); else if (state === 'career') $('launch').click(); },
+  camera: () => { settings.cam = settings.cam ? 0 : 1; saveSettings(); audio.play('tap'); },
+  tab: (d) => { const L = state === 'garage' ? [...$('tabs').children] : state === 'career' ? [...$('areas').children] : [], b = L.filter((e) => !e.hidden && !e.disabled), i = b.findIndex((e) => e.classList.contains('on')) + d; if (!b[i]) return; b[i].click(); if (state === 'garage') focusOn($('rack').querySelector('.on') ?? $('rack').firstElementChild); },
+  moved: (e) => { if (e.dataset.c) e.click(); else audio.play('tap'); }, // moving over a car shows it
+  press: (e) => { if (e.dataset.c) { if ($('take').disabled) { audio.play('no'); buzz(20); } else { audio.play('tap'); focusOn($('take')); } return true; } if (e.dataset.i !== undefined) { if (EVENTS[e.dataset.i] !== ev) e.click(); else audio.play('tap'); focusOn($('launch')); return true; } if (e.type === 'checkbox') { e.click(); return true; } },
+});
+if (app) { $('exit').hidden = false; $('exit').onclick = () => window.close(); audio.startAudio(); }
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), slowMs = 16, frames = 0; const TP = new THREE.Vector3(), TL = new THREE.Vector3();
 function tick(dt) {
+  pollPad(dt); if (state === 'garage' && pad.rx) game.spin -= pad.rx * dt * 3.2;
   if (state === 'pause' && !settingsOnly) return; if (!debug || !window.bot) readInput();
   if (game.mode === 'tour') { game.t += dt; game.tourS += dt * 26; const T = world.track; T.at(game.tourS, Math.sin(game.t * .11) * 3, TP); T.at(game.tourS + 34, 0, TL); game.me.g.visible = false; cam.up.set(0, 1, 0); cam.position.set(TP.x, TP.y + (world.inTun(Math.floor(game.tourS / T.step) % T.n, 8) ? 3.4 : 5.5 + Math.sin(game.t * .2)), TP.z); game.look ??= TL.clone(); if (game.look.distanceTo(TL) > 60) game.look.copy(TL); game.look.lerp(TL, .05); cam.lookAt(game.look.x, game.look.y + 2.6, game.look.z); if (cam.fov !== 58) { cam.fov = game.fov = 58; cam.updateProjectionMatrix(); } }
   else { let left = dt; while (left > 0) { const h = Math.min(left, 1 / 50); game.step(h); left -= h; } }
@@ -173,16 +190,16 @@ function tick(dt) {
   cam.updateMatrixWorld(); const me = game.me; fx.update(dt * game.slow, cam, state === 'play' && me && !game.result ? clamp((me.v - 48) / 60, 0, .5) + (me.nos || me.boost > 0 ? .5 : 0) : 0); sky.material.uniforms.t.value += dt; world.update(game.t); garage.update(dt); sky.position.copy(cam.position);
   if (title.visible) { titleT += dt; const D = 15, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), vw = vh * cam.aspect, k = Math.min(vw * .44 / WIDTH, vh * .3 / 64); title.scale.setScalar(k); title.position.set(-vw / 2 + WIDTH * k * .5 + vw * .062, vh * .30, -D); title.rotation.set(.04, .30 + Math.sin(game.t * .5) * .05, 0); title.children.forEach((m, i) => { const u = clamp((titleT - .25 - i * .06) / .7, 0, 1), e = (1 - u) ** 4; m.position.set(m.userData.x + e * 900, Math.sin(game.t * 1.6 - i * .5) * 1.1, e * 200); m.rotation.y = e * 2; m.visible = u > 0 || i === 0; }); }
   if (state === 'play') { paintHud(); stepCoach(dt); if (game.result && !ended && game.endT > 3) finish(); }
-  if (state === 'play' && !game.result) { let f = null, n = 0; for (const c of game.cars) { if (c.me || c.ghost || c.out) continue; const k = 1 - Math.hypot(c.x - me.x, c.z - me.z) / 45; if (k > n) { n = k; f = c; } } audio.drive({ type: SPECS[me.id].engine, rpm: me.rpm, load: me.brake ? .1 : 1, slide: me.drift ? .5 + Math.abs(me.slip) : me.brake && me.v > 25 ? .3 : 0, speed: clamp(me.v / 90, 0, 1), nos: me.nos || me.boost > 0, foe: f && { type: SPECS[f.id].engine, rpm: f.rpm, near: n } }); } else audio.drive(null);
+  if (state === 'play' && !game.result) { let f = null, n = 0; for (const c of game.cars) { if (c.me || c.ghost || c.out) continue; const k = 1 - Math.hypot(c.x - me.x, c.z - me.z) / 45; if (k > n) { n = k; f = c; } } audio.drive({ type: SPECS[me.id].engine, rpm: me.rpm, load: me.brake ? .1 : .15 + .85 * input.gas, slide: me.drift ? .5 + Math.abs(me.slip) : me.brake && me.v > 25 ? .3 : 0, speed: clamp(me.v / 90, 0, 1), nos: me.nos || me.boost > 0, foe: f && { type: SPECS[f.id].engine, rpm: f.rpm, near: n } }); } else audio.drive(null);
 }
 function frame(t) {
   requestAnimationFrame(frame); const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return; tick(dt); if (state !== 'pause' || settingsOnly) renderer.render(scene, cam);
   // drop sharpness, never frame rate, if the phone gets hot
   if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; const c = Math.min(devicePixelRatio || 1, 2); if (slowMs > 19 && dpr > 1) { dpr = Math.max(1, dpr - .25); resize(); } else if (slowMs < 12 && dpr < c) { dpr = Math.min(c, dpr + .25); resize(); } }
 }
-await goMenu(); if (debug) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish }; else requestAnimationFrame(frame);
+await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, EVENTS, SPECS, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish }; if (!debug) requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });
 $('install').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('install').hidden = true; }; addEventListener('appinstalled', () => ($('install').hidden = true));
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
+if (!app && 'serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');

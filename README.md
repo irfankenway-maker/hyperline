@@ -7,6 +7,12 @@ Street racing for the phone browser. Six supercars, three places, twelve career 
 - `node scripts/shots.mjs` takes pictures of every screen; `node scripts/icons.mjs` renders the icons.
 - `python3 tools/music.py` writes the music (needs numpy and ffmpeg). Engine and effect sounds are synthesised in `src/audio.js`.
 
+## Steam Deck
+
+Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github.com/irfankenway-maker/hyperline/releases/latest), make it executable, and add it to Steam as a non-Steam game. It needs no internet.
+
+`cd desktop && npm install && npm run build` makes the file from the web game with Electron; `npm test` there plays the finished file on a 1280x800 screen with a pretend controller. `src/pad.js` holds the controller code, which also works in the web version.
+
 Where things are: `src/specs.js` car shapes and figures, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
 
 Cars and badges are drawn in code from public photographs and published dimensions. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SKY_GLSL, SKIES } from './sky.js';
 import { buildTrack } from './track.js';
+import { tokyoScene, fujiScene, harunaScene } from './japan.js';
 
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -13,6 +14,7 @@ const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, co
 
 export const PLACES = {
   city: { name: 'Marina Bay', sky: 2, alt: 5 }, coast: { name: 'Coral Coast', sky: 0, alt: 1 }, pass: { name: 'Falcon Pass', sky: 3, alt: 4 },
+  tokyo: { name: 'Tokyo', sky: 6, alt: 7 }, fuji: { name: 'Mount Fuji', sky: 8, alt: 9 }, haruna: { name: 'Mount Haruna', sky: 10, alt: 11 },
 };
 
 // ---- small geometry helpers: coloured, faceted, ready to merge
@@ -28,29 +30,55 @@ const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 const FV = '\n#include <fog_pars_vertex>\n', FF = '\n#include <fog_pars_fragment>\n';
 const T0 = { value: 0 };   // one clock for every moving shader
 
+// lit towers and moving light boards, shared by Marina Bay and Tokyo
+function towers(S) {
+  return new THREE.ShaderMaterial({ fog: true, uniforms: { ...fogU(), t: T0, sun: { value: new THREE.Vector3(...S.bake[0]) }, amb: { value: new THREE.Vector3(...S.bake[1]) }, L: { value: S.LIGHT } },
+    vertexShader: `varying vec3 vP; flat varying vec3 vN, vC, vS; flat varying float vH; ${FV}\nvoid main(){ vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vP = position*vS; vN = normal; vC = instanceColor; vH = fract(instanceMatrix[3][0]*.137+instanceMatrix[3][2]*.071); vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+    fragmentShader: `varying vec3 vP; flat varying vec3 vN, vC, vS; flat varying float vH; uniform float t; uniform vec3 sun, amb, L; ${FF}
+      float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+      void main(){ vec3 c = vC*(sun*max(0.,dot(vN,L))+amb*(vN.y*.4+.8)); float dist = length(vFogDir);
+        if (abs(vN.y) < .5) { float u = abs(vN.x) > .5 ? vP.z : vP.x; vec2 cell = vH < .4 ? vec2(3.2,3.6) : vH < .7 ? vec2(1.8,3.6) : vec2(6.4,3.6); vec2 g = vec2(u+60., vP.y)/cell, f = fract(g), id = floor(g); float fade = smoothstep(520.,160.,dist); vec2 e = max(fwidth(g)*.7, vec2(.02)); float w = smoothstep(.12-e.x,.12+e.x,f.x)*smoothstep(.12-e.x,.12+e.x,1.-f.x)*smoothstep(.22-e.y,.22+e.y,f.y)*smoothstep(.16-e.y,.16+e.y,1.-f.y); float r = h(id+vH*91.+vN.xz*7.), on = step(.74-.3*vH, r); vec3 lc = mix(vec3(1.,.74,.42), mix(vec3(.62,.86,1.),vec3(1.,.93,.8),step(.5,fract(r*9.))), step(.55,fract(r*5.3+vH))); 
+          vec3 glass = saSkyBase(normalize(vec3(vN.x+.2, .12+.3*f.y, vN.z+.2)), fogColor.r)*.38; vec3 win = mix(glass, lc*(.55+.5*fract(r*13.)), on*step(.5, fogColor.r > 1.9 ? 1. : 1.)); c = mix(c, win, mix(.42, w, fade)); 
+          float top = vS.y - vP.y; if (vH > .52) { float b = smoothstep(1.3,1.,top)*smoothstep(.2,.4,top); vec3 nc = vH > .84 ? vec3(1.,.18,.42) : vH > .68 ? vec3(.15,.85,1.) : vec3(1.,.6,.15); c += nc*b*1.3; float ed = min(abs(u)-0., 1e3); float hw = (abs(vN.x)>.5?vS.z:vS.x)*.5; float v = smoothstep(.55,.35,hw-abs(u))*step(.76,vH); c = mix(c, nc*(.65+.35*sin(vP.y*.12-t*2.5)), v); }
+          c *= .55+.45*smoothstep(0.,14.,vP.y); c += vec3(1.,.6,.32)*.16*smoothstep(16.,0.,vP.y);
+        }
+        gl_FragColor = vec4(c,1.);
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+function boards() {
+  return new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { ...fogU(), t: T0 }, vertexShader: `varying vec2 vU; varying float vI; ${FV}\nvoid main(){ vU = uv; vI = fract(instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.11); vec4 mvPosition = viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+    fragmentShader: `varying vec2 vU; varying float vI; uniform float t; ${FF}\nvoid main(){ float k = floor(mod(t*.35+vI*4.,4.)); vec2 u = vU; vec3 a = vI<.33?vec3(1.,.16,.35):vI<.66?vec3(.05,.7,1.):vec3(1.,.55,.08), b = vI<.33?vec3(.25,.05,.4):vI<.66?vec3(.06,.1,.45):vec3(.4,.05,.2), c; float s = u.x*2.4 - abs(u.y-.5)*1.2; if (k<1.) c = mix(b,a,step(.5,fract(s*2.-t*1.2))); else if (k<2.) { vec2 q = fract(u*vec2(16.,5.))-.5; c = mix(b*.6,a*1.2,step(length(q),.2+.24*sin(t*4.+floor(u.x*16.)*.6+floor(u.y*5.)))); } else if (k<3.) { float r = length((u-.5)*vec2(3.2,1.)); c = mix(b,a*1.1,step(.5,fract(r*3.-t))); } else c = mix(a,vec3(1.,.95,.85),step(abs(u.y-.5-.28*sin(u.x*7.+t*3.)),.09));
+      c *= .8+.2*sin(u.y*180.); float e = min(min(u.x*3.2,(1.-u.x)*3.2),min(u.y,1.-u.y)); c = mix(vec3(1.,.95,.9),c,step(.03,e)); gl_FragColor = vec4(c,1.);\n#include <fog_fragment>\n#include <colorspace_fragment>\n}` });
+}
+
 export function buildWorld(scene, id, palette, reverse = false) {
   const S = SKIES[palette], T = buildTrack(id, reverse), G = new THREE.Group(), R = rng(id.length * 77 + 5), anim = [], n = T.n, half = T.half, [SUN, SKYC, BNC] = S.bake; scene.add(G);
-  const flat = id === 'city';
+  const tokyo = id === 'tokyo', fuji = id === 'fuji', flat = id === 'city' || tokyo, guard = id === 'pass' || fuji || id === 'haruna', wet = !guard || fuji;
   // ---- ground height
   const ctl = []; for (let i = 0; i < n; i += 9) ctl.push([T.pos[i].x, T.pos[i].z, T.y[i]]);
   const base = (x, z) => { let a = 0, b = 0; for (const [cx, cz, y] of ctl) { const d = (cx - x) ** 2 + (cz - z) ** 2 + 400, w = 1 / (d * Math.sqrt(d)); a += w * y; b += w; } return a / b; };
   const X0 = -1500, X1 = 1500, shoreAt = new Float32Array(151); if (id === 'coast') { for (let i = 0; i <= 150; i++) { const x = X0 + i * 20; let m = -1e9; for (const p of T.pos) if (Math.abs(p.x - x) < 90) m = Math.max(m, p.z); if (m < -1e8) m = x < 0 ? -140 : -200; shoreAt[i] = m + 42 + 34 * noise(x / 90, 3); } for (let r = 0; r < 4; r++) for (let i = 1; i < 150; i++) shoreAt[i] = (shoreAt[i - 1] + shoreAt[i] * 2 + shoreAt[i + 1]) / 4; }
   const shore = (x) => { const q = Math.min(149.99, Math.max(0, (x - X0) / 20)), i = q | 0; return lerp(shoreAt[i], shoreAt[i + 1], q - i); };
-  const inBay = (x, z) => { const u = (x - 205) / 118, v = (z + 40) / 235; return u * u * u * u + v * v * v * v < 1 || (z < -470 && x > -900) || x > 900; };
+  const lake = (x) => -338 - 16 * noise(x / 80, 5) - 10 * smooth(-350, -900, x) * 8, inBay = tokyo ? (x, z) => { const u = (x - 575) / 205, v = (z + 420) / 330; return u * u * u * u + v * v * v * v < 1 || z < -640; } : (x, z) => { const u = (x - 205) / 118, v = (z + 40) / 235; return u * u * u * u + v * v * v * v < 1 || (z < -470 && x > -900) || x > 900; };
   const raw = {
     city: (x, z) => (inBay(x, z) ? -9 : -.35),
     coast: (x, z) => { const s = z - shore(x); if (s > 0) return -Math.min(14, 2 + s * .5) + 9 * smooth(.62, .8, noise(x / 60, z / 60)) * smooth(110, 30, s); const h = base(x, z), inl = smooth(-260, -620, z); return smooth(0, -22, s) * (h * .92 + 26 * (fbm(x / 170, z / 170) - .42)) + inl * (70 + 210 * fbm(x / 420 + 9, z / 420)); },
     pass: (x, z) => { const h = base(x, z), r = Math.hypot(x - 90, z - 60), far = smooth(420, 1050, r); return h + 96 * (fbm(x / 210 + 4, z / 210) - .5) + far * (60 + 430 * fbm(x / 520 + 2, z / 520 + 8)); },
+    tokyo: (x, z) => (inBay(x, z) ? -9 : -.35),
+    fuji: (x, z) => { const s = lake(x) - z; if (s > 0) return -Math.min(14, 1.5 + s * .35); const h = base(x, z), r = Math.hypot(x - 280, z - 100), far = smooth(480, 1000, r); return smooth(0, -30, s) * (h * .95 + 30 * (fbm(x / 190 + 2, z / 190) - .42) + far * (20 + 330 * fbm(x / 460 + 5, z / 460 + 1)) * smooth(-300, 200, z)); },
+    haruna: (x, z) => { const h = base(x, z), r = Math.hypot(x - 300, z - 80), far = smooth(420, 950, r); return h + 104 * (fbm(x / 190 + 8, z / 190 + 2) - .5) + far * (30 + 330 * fbm(x / 480 + 6, z / 480 + 3)); },
   }[id];
   const near = (x, z) => T.nearest(x, z), reach = flat ? 1 : 62;
-  const heightAt = (x, z, nr = near(x, z)) => { const [i, d] = nr, f = smooth(half + 7, half + reach, d); return lerp(T.y[i] - 1.5, raw(x, z), flat ? (d < half + 9 ? 0 : 1) : f); };
+  const heightAt = (x, z, nr = near(x, z)) => { const [i, d] = nr, f = smooth(half + 7, half + reach, d); return lerp(T.y[i] - 1.5, raw(x, z), flat ? (d < half + 9 && !(tokyo && T.y[i] > 2.2) ? 0 : 1) : f); };
   // ---- tunnels: a stretch of road that goes under the hill
   const tun = { coast: [[430, -256], [250, -334]], pass: [[596, -160], [520, -262]] }[id]; let tn = null; if (tun) { let a = near(...tun[0])[0], b = near(...tun[1])[0]; if (reverse) [a, b] = [b, a]; tn = [a, (b - a + n) % n]; }
   const inTun = (i, m = 0) => tn && (i - tn[0] + n + m) % n <= tn[1] + 2 * m;
 
   // ---- terrain
-  const pal = { city: cols('#2a2838', '#312e40', '#262433', '#3a3548'), coast: cols('#6f8f4a', '#8aa052', '#5b7f48', '#a89a58'), pass: cols('#6f7f45', '#8a8544', '#5c7046', '#a8823e') }[id], rock = { city: cols('#33303f'), coast: cols('#c98a5c', '#b9764e', '#d8a070', '#a9684a'), pass: cols('#7d7484', '#6b6474', '#8f8490', '#5d5868') }[id], sand = col('#ecc98e'), snow = col('#f4f6ff'), verge = { city: col('#3b3748'), coast: col('#c9a36a'), pass: col('#8a7a5c') }[id];
-  const CELL = 14, NX = 216, NZ = 170, OX = 60 - NX * CELL / 2, OZ = (id === 'pass' ? 60 : id === 'coast' ? -90 : 40) - NZ * CELL / 2, W = NX + 1, H = new Float32Array(W * (NZ + 1)), D = new Float32Array(W * (NZ + 1)), I = new Int16Array(W * (NZ + 1));
+  const pal = { city: cols('#2a2838', '#312e40', '#262433', '#3a3548'), coast: cols('#6f8f4a', '#8aa052', '#5b7f48', '#a89a58'), pass: cols('#6f7f45', '#8a8544', '#5c7046', '#a8823e'), tokyo: cols('#25232f', '#2a2836', '#22212c', '#2f2c3a'), fuji: cols('#7ea355', '#93b361', '#6c9550', '#b5bf72'), haruna: cols('#7a6a3a', '#8f6a35', '#5f6640', '#a55a30') }[id], rock = { city: cols('#33303f'), coast: cols('#c98a5c', '#b9764e', '#d8a070', '#a9684a'), pass: cols('#7d7484', '#6b6474', '#8f8490', '#5d5868'), tokyo: cols('#33303f'), fuji: cols('#8b8078', '#7a7470', '#9a8f84'), haruna: cols('#6f625c', '#5d5450', '#80706a', '#4f4a4a') }[id], sand = col('#ecc98e'), snow = col('#f4f6ff'), verge = { city: col('#3b3748'), coast: col('#c9a36a'), pass: col('#8a7a5c'), tokyo: col('#33313f'), fuji: col('#a3a172'), haruna: col('#7d6040') }[id];
+  const CELL = 14, NX = 216, NZ = 170, OX = 60 - NX * CELL / 2, OZ = (id === 'pass' || id === 'haruna' ? 60 : fuji ? 60 : id === 'coast' ? -90 : 40) - NZ * CELL / 2, W = NX + 1, H = new Float32Array(W * (NZ + 1)), D = new Float32Array(W * (NZ + 1)), I = new Int16Array(W * (NZ + 1));
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = OX + i * CELL, z = OZ + j * CELL, nr = near(x, z), k = j * W + i; D[k] = nr[1]; I[k] = nr[0]; let h = heightAt(x, z, nr); if (inTun(nr[0]) && !flat) h = lerp(T.y[nr[0]] + 15 + 6 * noise(x / 30, z / 30), Math.max(raw(x, z), T.y[nr[0]] + 13), smooth(20, 80, nr[1])); H[k] = h + (nr[1] > half + 14 && !flat ? (hash(i, j) - .5) * 4 : 0); }
   const ground = (x, z) => { const u = Math.min(NX - .001, Math.max(0, (x - OX) / CELL)), v = Math.min(NZ - .001, Math.max(0, (z - OZ) / CELL)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i; return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + W] - H[k]) * b : H[k + W + 1] + (H[k + W] - H[k + W + 1]) * (1 - a) + (H[k + 1] - H[k + W + 1]) * (1 - b); };
   const shadow = (x, y, z) => { const L = S.LIGHT, h = Math.hypot(L.x, L.z), dx = L.x / h, dz = L.z / h, sl = L.y / h; let k = 1; for (let s = 1; s < 14; s++) { const d = s * s * 2.2 + 8; k = Math.min(k, 1 - (ground(x + dx * d, z + dz * d) - y - d * sl) / 14); if (k <= 0) return 0; } return Math.max(0, Math.min(1, k)); };
@@ -67,7 +95,7 @@ export function buildWorld(scene, id, palette, reverse = false) {
         const A = v[a], B = v[b], Q = v[c], cy = (A[1] + B[1] + Q[1]) / 3; if (cy < -8.5) continue;
         if (tn && !flat) { const m = Math.min(D[ia], D[ib], D[ic]); if (m < half + 15 && [ia, ib, ic].some((q) => inTun(I[q], 3)) && [ia, ib, ic].some((q) => !inTun(I[q]))) continue; }
         const cx = (A[0] + B[0] + Q[0]) / 3, cz = (A[2] + B[2] + Q[2]) / 3, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = Q[0] - A[0], vy = Q[1] - A[1], vz = Q[2] - A[2], ny = uz * vx - ux * vz, nl = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx), up = ny / nl, h = hash(i * 2 + a, j + 900), g = pal[(fbm(cx / 60, cz / 60) * 5 + h * .9) % pal.length | 0];
-        let c0 = g; if (!flat) { c0 = mixc(rock[(Math.floor(cy / 9 + h * .8) % rock.length + rock.length) % rock.length], g, smooth(.72, .84, up)); if (id === 'coast' && cy < 5) c0 = mixc(sand, c0, smooth(3, 5, cy)); if (id === 'pass') c0 = mixc(c0, snow, smooth(150, 185, cy + h * 14) * smooth(.45, .7, up)); if (Math.min(D[ia], D[ib], D[ic]) < half + 12) c0 = mixc(c0, verge, .45); c0 = c0.map((q) => q * (.93 + h * .14)); }
+        let c0 = g; if (!flat) { c0 = mixc(rock[(Math.floor(cy / 9 + h * .8) % rock.length + rock.length) % rock.length], g, smooth(.72, .84, up)); if ((id === 'coast' || fuji) && cy < 5) c0 = mixc(sand, c0, smooth(3, 5, cy)); if (id === 'pass') c0 = mixc(c0, snow, smooth(150, 185, cy + h * 14) * smooth(.45, .7, up)); if (Math.min(D[ia], D[ib], D[ic]) < half + 12) c0 = mixc(c0, verge, .45); c0 = c0.map((q) => q * (.93 + h * .14)); }
         face(P, C, A, B, Q, c0, flat ? 1 : shadow(cx, cy + .5, cz));
       }
     } tris(P, C);
@@ -75,7 +103,7 @@ export function buildWorld(scene, id, palette, reverse = false) {
 
   // ---- road ribbon
   const seg = 14, per = Math.ceil(n / seg), roadMat = new THREE.ShaderMaterial({
-    fog: true, uniforms: { ...fogU(), half: { value: half }, t: T0, sun: { value: new THREE.Vector3(...SUN) }, amb: { value: new THREE.Vector3(...SKYC) }, L: { value: S.LIGHT }, base: { value: new THREE.Vector3(...col({ city: '#3a3b4a', coast: '#6a6470', pass: '#5f5d6a' }[id])) }, wet: { value: { city: .75, coast: .16, pass: .22 }[id] * (S.dark ? 1.15 : 1) }, dark: { value: S.dark }, lap: { value: T.len }, kc: { value: new THREE.Vector3(...col(id === 'coast' ? '#1c7fc4' : '#d8232f')) } },
+    fog: true, uniforms: { ...fogU(), half: { value: half }, t: T0, sun: { value: new THREE.Vector3(...SUN) }, amb: { value: new THREE.Vector3(...SKYC) }, L: { value: S.LIGHT }, base: { value: new THREE.Vector3(...col({ city: '#3a3b4a', coast: '#6a6470', pass: '#5f5d6a', tokyo: '#34353f', fuji: '#62616c', haruna: '#504e5a' }[id])) }, wet: { value: { city: .75, coast: .16, pass: .22, tokyo: .95, fuji: .2, haruna: .3 }[id] * (S.dark ? 1.15 : 1) }, dark: { value: S.dark }, lap: { value: T.len }, kc: { value: new THREE.Vector3(...col(id === 'coast' ? '#1c7fc4' : fuji ? '#e0527e' : '#d8232f')) } },
     vertexShader: `attribute vec4 rd; varying vec4 vR; varying vec3 vW; ${FV} void main(){ vR = rd; vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>\n }`.replace('; #include', ';\n#include'),
     fragmentShader: `varying vec4 vR; varying vec3 vW; uniform float half_, t, wet, dark, lap; uniform vec3 sun, amb, L, base, kc; ${FF}
       float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -107,12 +135,12 @@ export function buildWorld(scene, id, palette, reverse = false) {
   const E = half + 1.25; for (let b = 0; b < seg; b++) { const P = [], A = [], ix = []; const m = Math.min(per, n - b * per); if (m <= 0) break; for (let q = 0; q <= m; q++) { const i = (b * per + q) % n, s = (b * per + q) * T.step; for (const l of [-E, -half * .5, 0, half * .5, E]) { P.push(...at(i, l)); A.push(l, s, kerb[i], sun1[i]); } if (q < m) for (let c = 0; c < 4; c++) { const o = q * 5 + c; ix.push(o, o + 1, o + 5, o + 1, o + 6, o + 5); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('rd', new THREE.BufferAttribute(new Float32Array(A), 4)); g.setIndex(ix); roadMat.side = THREE.DoubleSide; const M = new THREE.Mesh(g, roadMat); M.renderOrder = 1; G.add(M); }
 
   // ---- verge and barriers
-  const barC = { city: cols('#e8e4f0', '#e0323c'), coast: cols('#efe2cc', '#efe2cc'), pass: cols('#aeb2c0', '#aeb2c0') }[id];
-  for (let b = 0; b < seg; b++) { const P = [], C = []; for (let q = b * per; q < Math.min(n, (b + 1) * per); q++) { const i = q % n, j = (i + 1) % n, sh = sun1[i], tu = inTun(i) && inTun(j);
+  const barC = { city: cols('#e8e4f0', '#e0323c'), coast: cols('#efe2cc', '#efe2cc'), pass: cols('#aeb2c0', '#aeb2c0'), tokyo: cols('#c9c6d6', '#8f8ca6'), fuji: cols('#f4f1ee', '#f4f1ee'), haruna: cols('#d9d6dc', '#d9d6dc') }[id];
+  for (let b = 0; b < seg; b++) { const P = [], C = []; for (let q = b * per; q < Math.min(n, (b + 1) * per); q++) { const i = q % n, j = (i + 1) % n, sh = sun1[i], tu = inTun(i) && inTun(j), dk = tokyo && T.y[i] > 2.2;
     for (const sd of [-1, 1]) {
       const v = (o) => sd * (half + o), y = (k, o) => { const p = at(k, v(o)); return [p[0], Math.min(T.y[k] - .05, ground(p[0], p[2]) - .6), p[2]]; };
-      if (!tu) { quad(P, C, at(i, v(1.2), -.02), at(j, v(1.2), -.02), at(j, v(6), -.25), at(i, v(6), -.25), verge, sh); quad(P, C, at(i, v(6), -.25), at(j, v(6), -.25), y(j, 12), y(i, 12), verge, sh); }
-      const c = barC[(q >> 1) % 2], h = id === 'pass' ? .85 : .95; if (id === 'pass' && !tu) { quad(P, C, at(i, v(1.5), .42), at(j, v(1.5), .42), at(j, v(1.42), h), at(i, v(1.42), h), c, sh); if (q % 2 === 0) { const a = at(i, v(1.62), -.2), d = at(i, v(1.62), h), t = T.tan[i], w = .09; quad(P, C, [a[0] - t.x * w, a[1], a[2] - t.z * w], [a[0] + t.x * w, a[1], a[2] + t.z * w], [d[0] + t.x * w, d[1], d[2] + t.z * w], [d[0] - t.x * w, d[1], d[2] - t.z * w], col('#5b4a3c'), sh); } }
+      if (dk) { quad(P, C, at(i, v(1.9), -.1), at(j, v(1.9), -.1), at(j, v(1.9), -1.5), at(i, v(1.9), -1.5), col('#4a475c'), sh); quad(P, C, at(i, v(1.9), -1.5), at(j, v(1.9), -1.5), at(j, 0, -2.3), at(i, 0, -2.3), col('#2c2a3a'), sh); quad(P, C, at(i, v(1.96), -.35), at(j, v(1.96), -.35), at(j, v(1.96), -.6), at(i, v(1.96), -.6), (q >> 2) % 2 ? col('#ff3f9a').map((x) => x * 6) : col('#29c8ff').map((x) => x * 6), 1); } else if (!tu) { quad(P, C, at(i, v(1.2), -.02), at(j, v(1.2), -.02), at(j, v(6), -.25), at(i, v(6), -.25), verge, sh); quad(P, C, at(i, v(6), -.25), at(j, v(6), -.25), y(j, 12), y(i, 12), verge, sh); }
+      const c = barC[(q >> 1) % 2], h = guard ? .85 : .95; if (guard && !tu) { quad(P, C, at(i, v(1.5), .42), at(j, v(1.5), .42), at(j, v(1.42), h), at(i, v(1.42), h), c, sh); if (q % 2 === 0) { const a = at(i, v(1.62), -.2), d = at(i, v(1.62), h), t = T.tan[i], w = .09; quad(P, C, [a[0] - t.x * w, a[1], a[2] - t.z * w], [a[0] + t.x * w, a[1], a[2] + t.z * w], [d[0] + t.x * w, d[1], d[2] + t.z * w], [d[0] - t.x * w, d[1], d[2] - t.z * w], col('#5b4a3c'), sh); } }
       else { quad(P, C, at(i, v(1.3), -.05), at(j, v(1.3), -.05), at(j, v(1.42), h), at(i, v(1.42), h), c, sh); quad(P, C, at(i, v(1.42), h), at(j, v(1.42), h), at(j, v(1.85), h), at(i, v(1.85), h), c, sh); quad(P, C, at(i, v(1.85), h), at(j, v(1.85), h), at(j, v(2.0), -.8), at(i, v(2.0), -.8), c, sh); }
     }
     if (tu) { const N = 9, pt = (k, a) => at(k, Math.cos(a) * (half + 2.6), Math.sin(a) * 8.2 + .4); for (let w = 0; w < N; w++) { const a = w / N * Math.PI, d = (w + 1) / N * Math.PI, u = pt(i, a), cc = col((q & 1) ? '#7a6a62' : '#85746a').map((x) => x * (.5 + .5 * Math.sin((a + d) / 2))); P.push(...u, ...pt(j, a), ...pt(j, d), ...u, ...pt(j, d), ...pt(i, d)); const k = q % 6 === 0 ? 1.5 : .62; for (let e = 0; e < 6; e++) C.push(cc[0] * k, cc[1] * k * .86, cc[2] * k * .7); } if (q % 4 === 0) { for (const sd of [-1, 1]) { const m = (l, d, k) => at(k, sd * l, d); P.push(...m(3.1, 8, i), ...m(3.1, 8, j), ...m(3.9, 7.7, j), ...m(3.1, 8, i), ...m(3.9, 7.7, j), ...m(3.9, 7.7, i)); for (let e = 0; e < 6; e++) C.push(1, .82, .5); } } }
@@ -124,15 +152,15 @@ export function buildWorld(scene, id, palette, reverse = false) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), CC = new THREE.Color();
   const inst = (geo, list, mat = lit) => { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((l, i) => { m.setMatrixAt(i, M4.compose(V.set(l.x, l.y, l.z), Q.setFromAxisAngle(Y, l.r ?? 0), typeof l.s === 'object' ? SC.set(...l.s) : SC.setScalar(l.s ?? 1))); m.setColorAt(i, CC.set(l.c ?? '#fff').multiplyScalar(l.k ?? 1)); }); m.computeBoundingSphere(); G.add(m); return m; };
   // big sets are split by area so what is behind you costs nothing
-  const spread = (geo, list, mat) => { const cell = {}; for (const l of list) (cell[`${Math.floor(l.x / 420)},${Math.floor(l.z / 420)}`] ??= []).push(l); return Object.values(cell).map((c) => inst(geo, c, mat)); };
+  const spread = (geo, list, mat, lo) => { if (lo) { spread(lo, list.filter((l) => near(l.x, l.z)[1] > 48), mat); list = list.filter((l) => near(l.x, l.z)[1] <= 48); } const cell = {}; for (const l of list) (cell[`${Math.floor(l.x / 420)},${Math.floor(l.z / 420)}`] ??= []).push(l); return Object.values(cell).map((c) => inst(geo, c, mat)); };
   const along = (stepM, off, fn) => { for (let s = off; s < T.len; s += stepM) { const i = Math.floor(s / T.step) % n; fn(i, s); } };
   const side = (i, l, dy = 0) => { const p = at(i, l); return { x: p[0], z: p[2], y: p[1] + dy }; };
   const free = (x, z, m) => near(x, z)[1] > half + m;
   const glowsAt = (list, hex, size) => { if (!list.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(list.flat()), 3)); G.add(new THREE.Points(g, new THREE.PointsMaterial({ map: glowTexture(), color: hex, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); };
 
   // ---- water
-  const waterY = flat ? -2.2 : 0; if (id !== 'pass') {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: true, uniforms: { ...fogU(), t: T0, deep: { value: new THREE.Vector3(...col(['#1d4a6e', '#0f6f92', '#0b1030', '', '', '#221c48'][palette])) }, dark: { value: S.dark }, city: { value: flat ? 1 : 0 } },
+  const waterY = flat ? -2.2 : 0; if (wet) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: true, uniforms: { ...fogU(), t: T0, deep: { value: new THREE.Vector3(...col(['#1d4a6e', '#0f6f92', '#0b1030', '#000', '#000', '#221c48', '#0b1230', '#2a2450', '#2b6f92', '#4a3358', '#000', '#000'][palette])) }, dark: { value: S.dark }, city: { value: id === 'city' || id === 'tokyo' ? 1 : 0 } },
       vertexShader: `varying vec3 vW; ${FV}\nvoid main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
       fragmentShader: `varying vec3 vW; uniform float t, dark, city; uniform vec3 deep; ${FF}
         float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -162,11 +190,12 @@ export function buildWorld(scene, id, palette, reverse = false) {
 
   // ---- each place
   const ctx = { T, G, R, S, n, half, at, side, along, inst, spread, free, near, ground, inTun, inBay, shore, anim, glowsAt, tris, face, quad, palette, id, waterY };
-  ({ city: cityScene, coast: coastScene, pass: passScene })[id](ctx);
+  ctx.lake = lake; ctx.stage = { rng, blob, box, cone, cyl, paint, col, noise, fbm, fogU, FV, FF, T0, lit, glowing, towers, boards };
+  ({ city: cityScene, coast: coastScene, pass: passScene, tokyo: tokyoScene, fuji: fujiScene, haruna: harunaScene })[id](ctx);
 
   // ---- clouds and birds
-  if (palette !== 2) { const cg = mergeGeometries([blob(10, 0, 0, 0, '#fff', .55, 1, 1), blob(7, 10, -1, 2, '#fff', .55, 1, 2), blob(7.5, -10, -1.5, 1, '#fff', .5, 1, 3), blob(5, 17, -2.5, 0, '#fff', .5, 1, 4)]), L = [], cc = { 0: '#ffc9b0', 1: '#ffffff', 3: '#ffe6dc', 4: '#a878a8', 5: '#c98aa0' }[palette]; for (let i = 0; i < 34; i++) { const a = R() * 6.28, d = 500 + R() * 900; L.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, y: 210 + R() * 190, r: R() * 6, s: 1.8 + R() * 3.4, c: cc }); } const m = inst(cg, L); m.frustumCulled = false; anim.push((t) => (m.rotation.y = t * .0016)); }
-  if (id !== 'city') { const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -.6, -2.6, 0, .5, 0, 0, .5, 0, 0, -.6, 0, 0, .5, 2.6, 0, .5]), 3)); const bm = new THREE.ShaderMaterial({ uniforms: { t: T0, c: { value: new THREE.Color(id === 'coast' ? '#fff' : '#2a2438') } }, side: THREE.DoubleSide, vertexShader: `uniform float t; void main(){ float ph = instanceMatrix[3][0]; vec3 p = position; p.y += abs(p.x)*.55*sin(t*7.+ph); float a = t*.12 + ph*.02; vec3 o = instanceMatrix[3].xyz; vec4 w = instanceMatrix*vec4(p,0.); float ca=cos(a), sa=sin(a); vec3 q = vec3(w.x+o.x*.0, w.y, w.z); q = vec3(q.x*ca-q.z*sa, q.y, q.x*sa+q.z*ca); vec3 ctr = vec3(o.x + cos(a)*60., o.y + sin(t*.5+ph)*4., o.z + sin(a)*60.); gl_Position = projectionMatrix*viewMatrix*vec4(ctr+q,1.); }`, fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}` }); const L = []; for (let f = 0; f < 5; f++) { const i = R() * n | 0, p = side(i, (R() - .5) * 200, 45 + R() * 30); for (let k = 0; k < 7; k++) L.push({ x: p.x + k * 5 - Math.abs(k - 3) * 2, y: p.y + R() * 4, z: p.z + Math.abs(k - 3) * 6, s: .8 }); } const m = inst(wing, L, bm); m.frustumCulled = false; }
+  if (![2, 6, 11].includes(palette)) { const cg = mergeGeometries([blob(10, 0, 0, 0, '#fff', .55, 1, 1), blob(7, 10, -1, 2, '#fff', .55, 1, 2), blob(7.5, -10, -1.5, 1, '#fff', .5, 1, 3), blob(5, 17, -2.5, 0, '#fff', .5, 1, 4)]), L = [], cc = { 0: '#ffc9b0', 1: '#ffffff', 3: '#ffe6dc', 4: '#a878a8', 5: '#c98aa0', 7: '#c98aa0', 8: '#ffffff', 9: '#ff9a86', 10: '#ffdcb0' }[palette]; for (let i = 0; i < 34; i++) { const a = R() * 6.28, d = 500 + R() * 900; L.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, y: 210 + R() * 190, r: R() * 6, s: 1.8 + R() * 3.4, c: cc }); } const m = inst(cg, L, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: cc, emissiveIntensity: .62 })); m.frustumCulled = false; anim.push((t) => (m.rotation.y = t * .0016)); }
+  if (!flat) { const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -.6, -2.6, 0, .5, 0, 0, .5, 0, 0, -.6, 0, 0, .5, 2.6, 0, .5]), 3)); const bm = new THREE.ShaderMaterial({ uniforms: { t: T0, c: { value: new THREE.Color(id === 'coast' ? '#fff' : '#2a2438') } }, side: THREE.DoubleSide, vertexShader: `uniform float t; void main(){ float ph = instanceMatrix[3][0]; vec3 p = position; p.y += abs(p.x)*.55*sin(t*7.+ph); float a = t*.12 + ph*.02; vec3 o = instanceMatrix[3].xyz; vec4 w = instanceMatrix*vec4(p,0.); float ca=cos(a), sa=sin(a); vec3 q = vec3(w.x+o.x*.0, w.y, w.z); q = vec3(q.x*ca-q.z*sa, q.y, q.x*sa+q.z*ca); vec3 ctr = vec3(o.x + cos(a)*60., o.y + sin(t*.5+ph)*4., o.z + sin(a)*60.); gl_Position = projectionMatrix*viewMatrix*vec4(ctr+q,1.); }`, fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}` }); const L = []; for (let f = 0; f < 5; f++) { const i = R() * n | 0, p = side(i, (R() - .5) * 200, 45 + R() * 30); for (let k = 0; k < 7; k++) L.push({ x: p.x + k * 5 - Math.abs(k - 3) * 2, y: p.y + R() * 4, z: p.z + Math.abs(k - 3) * 6, s: .8 }); } const m = inst(wing, L, bm); m.frustumCulled = false; }
 
   return {
     id, palette, reverse, track: T, group: G, S, ground, anim, inTun, sun1,
@@ -215,20 +244,7 @@ function passScene({ T, G, R, n, half, side, along, inst, spread, free, ground, 
 // ================================================================ city
 function cityScene({ T, G, R, n, half, at, side, along, inst, spread, free, ground, near, inBay, anim, S, glowsAt, waterY }) {
   const dark = S.dark;
-  const bm = new THREE.ShaderMaterial({ fog: true, uniforms: { ...fogU(), t: T0, sun: { value: new THREE.Vector3(...S.bake[0]) }, amb: { value: new THREE.Vector3(...S.bake[1]) }, L: { value: S.LIGHT } },
-    vertexShader: `varying vec3 vP; flat varying vec3 vN, vC, vS; flat varying float vH; ${FV}\nvoid main(){ vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vP = position*vS; vN = normal; vC = instanceColor; vH = fract(instanceMatrix[3][0]*.137+instanceMatrix[3][2]*.071); vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `varying vec3 vP; flat varying vec3 vN, vC, vS; flat varying float vH; uniform float t; uniform vec3 sun, amb, L; ${FF}
-      float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-      void main(){ vec3 c = vC*(sun*max(0.,dot(vN,L))+amb*(vN.y*.4+.8)); float dist = length(vFogDir);
-        if (abs(vN.y) < .5) { float u = abs(vN.x) > .5 ? vP.z : vP.x; vec2 cell = vH < .4 ? vec2(3.2,3.6) : vH < .7 ? vec2(1.8,3.6) : vec2(6.4,3.6); vec2 g = vec2(u+60., vP.y)/cell, f = fract(g), id = floor(g); float fade = smoothstep(520.,160.,dist); vec2 e = max(fwidth(g)*.7, vec2(.02)); float w = smoothstep(.12-e.x,.12+e.x,f.x)*smoothstep(.12-e.x,.12+e.x,1.-f.x)*smoothstep(.22-e.y,.22+e.y,f.y)*smoothstep(.16-e.y,.16+e.y,1.-f.y); float r = h(id+vH*91.+vN.xz*7.), on = step(.74-.3*vH, r); vec3 lc = mix(vec3(1.,.74,.42), mix(vec3(.62,.86,1.),vec3(1.,.93,.8),step(.5,fract(r*9.))), step(.55,fract(r*5.3+vH))); 
-          vec3 glass = saSkyBase(normalize(vec3(vN.x+.2, .12+.3*f.y, vN.z+.2)), fogColor.r)*.38; vec3 win = mix(glass, lc*(.55+.5*fract(r*13.)), on*step(.5, fogColor.r > 1.9 ? 1. : 1.)); c = mix(c, win, mix(.42, w, fade)); 
-          float top = vS.y - vP.y; if (vH > .52) { float b = smoothstep(1.3,1.,top)*smoothstep(.2,.4,top); vec3 nc = vH > .84 ? vec3(1.,.18,.42) : vH > .68 ? vec3(.15,.85,1.) : vec3(1.,.6,.15); c += nc*b*1.3; float ed = min(abs(u)-0., 1e3); float hw = (abs(vN.x)>.5?vS.z:vS.x)*.5; float v = smoothstep(.55,.35,hw-abs(u))*step(.76,vH); c = mix(c, nc*(.65+.35*sin(vP.y*.12-t*2.5)), v); }
-          c *= .55+.45*smoothstep(0.,14.,vP.y); c += vec3(1.,.6,.32)*.16*smoothstep(16.,0.,vP.y);
-        }
-        gl_FragColor = vec4(c,1.);
-        #include <fog_fragment>
-        #include <colorspace_fragment>
-      }` });
+  const bm = towers(S);
   const B = [], tint = ['#5a5a7a', '#6b5f78', '#4a5474', '#7a6a72', '#3f4866', '#8a7a80'], LOT = 34;
   for (let i = -26; i < 34; i++) for (let j = -14; j < 24; j++) { const x = i * LOT + 9, z = j * LOT + 5; if (inBay(x, z) || inBay(x + 20, z) || inBay(x - 20, z) || inBay(x, z + 20) || inBay(x, z - 20)) continue; const [k, d] = near(x, z); if (d < half + 27) continue; if (x > 440 && x < 690 && z > 40 && z < 250) continue; if (x > 10 && x < 350 && z > -330 && z < 262) continue; const c = Math.exp(-((x + 130) ** 2 + (z - 60) ** 2) / 90000) + .8 * Math.exp(-((x - 180) ** 2 + (z - 620) ** 2) / 60000), h = 14 + R() * 26 + c * (40 + R() * 150), w = 19 + R() * 9, q = 19 + R() * 9; if (R() < .10) continue; B.push({ x, z, y: -1, s: [w, h, q], c: tint[R() * 6 | 0] }); if (h > 60 && R() < .6) B.push({ x, z, y: h - 1.1, s: [w * .62, h * .22, q * .62], c: tint[R() * 6 | 0] }); }
   spread(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), B, bm);
@@ -238,9 +254,7 @@ function cityScene({ T, G, R, n, half, at, side, along, inst, spread, free, grou
   const tree = mergeGeometries([cyl(.2, .34, 3.6, 5, 0, 1.8, 0, '#4a3a38'), blob(2.6, 0, 5, 0, '#2f6a54', .7, 1, 2), blob(1.8, 1.7, 4.4, .8, '#3a7a5c', .7, 1, 3), blob(1.7, -1.5, 4.6, -.7, '#285a4c', .7, 1, 5)]), Tr = []; along(18, 9, (i) => { for (const sd of [-1, 1]) { const p = side(i, sd * (half + 7.5 + R() * 2)); if (R() < .75 && i > 40 && i < n - 40 && !inBay(p.x, p.z)) Tr.push({ ...p, y: p.y - .4, r: R() * 6, s: .9 + R() * .5 }); } }); spread(tree, Tr);
   { const pr = [], bo = []; for (let k = 0; k < 420; k++) { const x = 14 + R() * 310, z = -330 + R() * 590; if (inBay(x, z) || inBay(x + 6, z) || !free(x, z, 13)) continue; (pr.length < 70 && R() < .3 ? pr : bo).push({ x, z, y: -.5, r: R() * 6, s: .7 + R() * .6 }); } spread(tree, pr); spread(cyl(.12, .16, .9, 5, 0, .45, 0, '#ffd9a0'), bo.map((b) => ({ ...b, s: 1 })), glowing); glowsAt(bo.map((b) => [b.x, .5, b.z]), '#ff9a4a', 4); }
   // neon arches and moving light boards
-  const signM = new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide, uniforms: { ...fogU(), t: T0 }, vertexShader: `varying vec2 vU; varying float vI; ${FV}\nvoid main(){ vU = uv; vI = fract(instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.11); vec4 mvPosition = viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `varying vec2 vU; varying float vI; uniform float t; ${FF}\nvoid main(){ float k = floor(mod(t*.35+vI*4.,4.)); vec2 u = vU; vec3 a = vI<.33?vec3(1.,.16,.35):vI<.66?vec3(.05,.7,1.):vec3(1.,.55,.08), b = vI<.33?vec3(.25,.05,.4):vI<.66?vec3(.06,.1,.45):vec3(.4,.05,.2), c; float s = u.x*2.4 - abs(u.y-.5)*1.2; if (k<1.) c = mix(b,a,step(.5,fract(s*2.-t*1.2))); else if (k<2.) { vec2 q = fract(u*vec2(16.,5.))-.5; c = mix(b*.6,a*1.2,step(length(q),.2+.24*sin(t*4.+floor(u.x*16.)*.6+floor(u.y*5.)))); } else if (k<3.) { float r = length((u-.5)*vec2(3.2,1.)); c = mix(b,a*1.1,step(.5,fract(r*3.-t))); } else c = mix(a,vec3(1.,.95,.85),step(abs(u.y-.5-.28*sin(u.x*7.+t*3.)),.09));
-      c *= .8+.2*sin(u.y*180.); float e = min(min(u.x*3.2,(1.-u.x)*3.2),min(u.y,1.-u.y)); c = mix(vec3(1.,.95,.9),c,step(.03,e)); gl_FragColor = vec4(c,1.);\n#include <fog_fragment>\n#include <colorspace_fragment>\n}` });
+  const signM = boards();
   const Sg = [], Sp = []; along(118, 70, (i) => { const sd = R() < .5 ? -1 : 1, p = side(i, sd * (half + 9)); if (!free(p.x, p.z, 6)) return; Sg.push({ ...p, y: p.y + 9.5, r: -T.head[i] - sd * .55, s: [12, 5.4, 1] }); Sp.push(p); }); inst(new THREE.PlaneGeometry(1, 1), Sg, signM); inst(cyl(.3, .4, 7.2, 6, 0, 3.4, 0, '#3a3c52'), Sp);
   for (let q = 0; q < 6; q++) { const i = Math.round((q + .5) / 6 * n) % n, hex = ['#ff2f6a', '#22d3ff', '#ffa21f'][q % 3], w = half + 3; const g = mergeGeometries([box(.35, 10, .35, -w, 4.8, 0, hex), box(.35, 10, .35, w, 4.8, 0, hex), box(w * 2, .35, .35, 0, 9.8, 0, hex), box(w * 2 + 3, .25, .25, 0, 11, 0, hex)]), m = new THREE.Mesh(g, glowing); m.position.set(...at(i, 0)); m.rotation.y = -T.head[i]; G.add(m); }
   // three towers holding up a ship

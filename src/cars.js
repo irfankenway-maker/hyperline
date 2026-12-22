@@ -148,12 +148,12 @@ export function carGeometry(id, paint) { const g = soupOf(id).body.geometry(pain
 
 // A drivable car: userData holds wheels, lamps and anchor points for effects.
 export function makeCar(id, paint) {
-  const s = SPECS[id], b = soupOf(id), g = new THREE.Group(), u = g.userData, mid = s.L / 2, body = new THREE.Group(); g.add(body);
+  const s = SPECS[id], b = soupOf(id), g = new THREE.Group(), u = g.userData, mid = s.L / 2, body = new THREE.Group(), rig = new THREE.Group(); g.add(rig); rig.add(body); u.rig = rig;   // the rig jumps and flips, the group stays on the road
   const mesh = new THREE.Mesh(carGeometry(id, paint ?? s.paints[0]), carMaterial()); body.add(mesh);
   const lg = b.lamp.geometry(['#fff', '#fff']); lg.translate(0, 0, -mid); const tg = b.tail.geometry(['#fff', '#fff']); tg.translate(0, 0, -mid);
   u.lamps = new THREE.Mesh(lg, lampMat); u.tailMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); u.tails = new THREE.Mesh(tg, u.tailMat); body.add(u.lamps, u.tails);
   u.wheels = []; const W = (wheels[id] ??= [0, 1].map((i) => wheelGeo(s.r[i], s.tw[i], s.rim).geometry(['#fff', '#fff'])));
-  for (const [i, z, x] of [[0, s.fa, s.track[0]], [1, s.ra, s.track[1]]]) for (const sd of [1, -1]) { const p = new THREE.Group(), sp = new THREE.Group(), m = new THREE.Mesh(W[i], carMaterial()); if (sd < 0) m.rotation.y = Math.PI; sp.add(m); p.add(sp); p.position.set(sd * x, s.r[i], z - mid); g.add(p); u.wheels.push({ steer: p, spin: sp, front: i === 0, r: s.r[i], side: sd }); }
+  for (const [i, z, x] of [[0, s.fa, s.track[0]], [1, s.ra, s.track[1]]]) for (const sd of [1, -1]) { const p = new THREE.Group(), sp = new THREE.Group(), m = new THREE.Mesh(W[i], carMaterial()); if (sd < 0) m.rotation.y = Math.PI; sp.add(m); p.add(sp); p.position.set(sd * x, s.r[i], z - mid); rig.add(p); u.wheels.push({ steer: p, spin: sp, front: i === 0, r: s.r[i], side: sd }); }
   Object.assign(u, { id, body, mesh, L: s.L, W: s.W, H: s.H, tailAt: s.tailAt.map(([x, y]) => new THREE.Vector3(x, y, mid - .02)), headAt: s.headAt.map(([x, y, z]) => new THREE.Vector3(x, y, z - mid)), pipes: s.pipes.map(([x, y]) => new THREE.Vector3(x, y, mid + .02)) });
-  u.repaint = (p) => { mesh.geometry.dispose(); mesh.geometry = carGeometry(id, p); }; return g;
+  u.repaint = (p) => { mesh.geometry.dispose(); mesh.geometry = carGeometry(id, p); if (u.rim) u.rim.geometry = mesh.geometry; }; return g;
 }

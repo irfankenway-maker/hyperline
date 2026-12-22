@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Hyperline</title>
-<meta name="description" content="Street racing in six supercars across a neon city, a sunset coast and a mountain pass.">
+<meta name="description" content="Street racing in fourteen real cars: drift, jump and fight for the lead from Marina Bay to Tokyo and Mount Haruna.">
 <meta name="theme-color" content="#11101f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,10 @@
   <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
   <canvas id="tach" width="300" height="300" aria-hidden="true"></canvas>
   <button id="gas" class="ctl" aria-label="Accelerate"><span>Gas</span></button>
-  <button id="brake" class="ctl" aria-label="Brake and slide"><span>Brake</span></button>
+  <button id="brake" class="ctl" aria-label="Drift, brake and stunts"><span>Drift</span></button>
+  <button id="item" class="ctl" aria-label="Use item"><img alt="" id="itemI"><kbd>L1</kbd></button>
+  <div id="warn"><i></i><i></i><i></i></div>
+  <div id="stunt"></div>
   <button id="nitro" class="ctl" aria-label="Nitro"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" class="bg"/><circle cx="50" cy="50" r="46" pathLength="100" id="nosArc"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M13.500 1.500 4.500 13.500h6l-1.500 9 10-13h-6.500z"/></svg><kbd>A</kbd></button>
   <div id="slide"><b id="slideP"></b><i id="slideX"></i></div>
   <div id="say" role="status"></div>

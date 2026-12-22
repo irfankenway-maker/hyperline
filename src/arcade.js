@@ -71,7 +71,7 @@ export class Arcade {
   // ---- lay everything out on a road: ramps and pads where it is straight enough, capsules in between
   setWorld(w) {
     this.world = w; const T = (this.T = w.track), n = T.n, st = T.step, half = T.half; for (const m of [...this.road.children]) { m.geometry.dispose(); this.road.remove(m); }
-    const bend = (s, a, b) => { let m = 0; for (let d = a; d <= b; d += st) m = Math.max(m, Math.abs(T.val(T.k, s + d))); return m; }, tun = (s, a, b) => { for (let d = a; d <= b; d += st) if (w.inTun(Math.floor((((s + d) % T.len) + T.len) % T.len / st) % n)) return true; return false; };
+    const bend = (s, a, b) => { let m = 0; for (let d = a; d <= b; d += st) m = Math.max(m, Math.abs(T.val(T.k, s + d))); return m; }, tun = (s, a, b) => { for (let d = a; d <= b; d += st) { const q = Math.floor((((s + d) % T.len) + T.len) % T.len / st) % n; if (w.inTun(q) || T.under[q]) return true; } return false; };
     const gap = (a, b) => Math.abs(this.delta(a, b)), R = []; const want = T.len > 2900 ? 5 : 4;
     for (const lim of [.0032, .0048, .0068, .009]) { const c = []; for (let s = 190; s < T.len - 150; s += 5) { const b = bend(s, -30, 105); if (b < lim && !tun(s, -20, 130)) c.push([b, s]); } c.sort((x, y) => x[0] - y[0]); for (const [, s] of c) if (R.length < want && R.every((r) => gap(r, s) > (T.len / want) * .62)) R.push(s); if (R.length >= want) break; }
     R.sort((a, b) => a - b); this.ramps = R.map((s, i) => { const wide = i % 2 === 0; return { s, lat: wide ? 0 : (i % 4 === 1 ? 1 : -1) * half * .5, w: wide ? half * 2 - 1.6 : half * .92 }; });

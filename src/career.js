@@ -10,6 +10,8 @@ export const AREAS = {
   tokyo: { name: 'Tokyo', japan: true, line: 'Shibuya streets, the expressway and a bridge over the bay', rival: { name: 'Kaito Mori', car: 'r34', paint: 0, say: 'The loop belongs to the night crew. One lap and you will know why.', lose: 'You read the traffic of the city. Come back any night.' } },
   fuji: { name: 'Mount Fuji', japan: true, line: 'Blossom, tea fields and a lake below the mountain', rival: { name: 'Hana Sato', car: 'nsx', paint: 1, say: 'Look at the mountain now. In a minute you will only see my tail.', lose: 'That was beautiful. Again tomorrow?' } },
   haruna: { name: 'Mount Haruna', japan: true, line: 'Hairpins, red maples and shrine gates', rival: { name: 'Ren Ishikawa', car: 'ae86', paint: 0, say: 'I deliver tofu on this road every morning. I have never spilled any.', lose: 'You drift like you were born up here.' } },
+  dino: { name: 'Lost Valley', wild: true, line: 'Dinosaurs, jungle and a volcano that never sleeps', rival: { name: 'Tara Okoye', car: 'fordgt', paint: 0, say: 'Rule one of the valley: do not be the slowest thing in it.', lose: 'Even the big one stopped to watch that.' } },
+  canyon: { name: 'Red Mesa', wild: true, line: 'A canyon with a road on every level', rival: { name: 'Cole Barrett', car: 'aventador', paint: 2, say: 'Long way down on the left. Longer on the right.', lose: 'I will be eating your dust for a week.' } },
 };
 // pace: how quick the others are, 0 a stock Supra, 1 beyond a stock LaFerrari
 export const EVENTS = [
@@ -37,9 +39,17 @@ export const EVENTS = [
   { id: 'h2', area: 'haruna', title: 'Drift King', kind: 'drift', laps: 1, sky: 23, pace: .6, pay: 22000, goals: [2200, 5500, 11000] },
   { id: 'h3', area: 'haruna', title: 'Moonlight Run', kind: 'race', laps: 2, sky: 11, pace: .72, pay: 28000, rev: true },
   { id: 'h4', area: 'haruna', title: 'Ren Ishikawa', kind: 'duel', laps: 2, sky: 22, pace: .84, pay: 50000 },
+  { id: 'd1', area: 'dino', title: 'Something in the Ferns', kind: 'race', laps: 2, sky: 25, pace: .06, pay: 9000 },
+  { id: 'd2', area: 'dino', title: 'Tooth and Claw', kind: 'race', laps: 2, sky: 26, pace: .2, pay: 13000, rev: true },
+  { id: 'd3', area: 'dino', title: 'Extinction Event', kind: 'knock', laps: 9, sky: 27, pace: .38, pay: 18000 },
+  { id: 'd4', area: 'dino', title: 'Tara Okoye', kind: 'duel', laps: 2, sky: 24, pace: .5, pay: 30000 },
+  { id: 'm1', area: 'canyon', title: 'Over the Edge', kind: 'race', laps: 2, sky: 16, pace: .1, pay: 10000 },
+  { id: 'm2', area: 'canyon', title: 'Dust Devil', kind: 'drift', laps: 1, sky: 28, pace: .3, pay: 15000, goals: [2500, 7000, 14000] },
+  { id: 'm3', area: 'canyon', title: 'Burning Sky', kind: 'race', laps: 2, sky: 29, pace: .52, pay: 22000, rev: true },
+  { id: 'm4', area: 'canyon', title: 'Cole Barrett', kind: 'duel', laps: 2, sky: 30, pace: .66, pay: 38000 },
 ];
 // The first event of the first place and of every place in Japan is open from the start; each win opens the next.
-export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!AREAS[EVENTS[i].area].japan) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;
+export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;
 export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Duel', time: 'Time trial', drift: 'Drift trial' };
 export const howTo = (e) => ({ race: `${e.laps} laps against five others. Finish in the top three to move on.`, knock: 'Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, one rival. Cross the line first.`, time: 'One lap alone. Chase the ghost, it runs the gold time.', drift: 'One lap. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
 export const DRIVERS = ['Mika', 'Jonas', 'Aisha', 'Dario', 'Priya', 'Tomas', 'Yuki', 'Nadia', 'Marcus', 'Wei'];
@@ -65,4 +75,4 @@ export function perf(id, u = ups(id)) { const s = SPECS[id].stats; return { top:
 export const pacePerf = (p) => ({ top: 76 + 22 * p, acc: 11.3 + 5 * p, lat: 26 + 9 * p, hand: 1, nitro: 1, brake: 24 });
 export const rating = (p) => Math.round(400 + (p.top - 79) * 9 + (p.acc - 11.9) * 42 + (p.lat - 26) * 30);
 export const today = () => new Date().toLocaleDateString('en-CA');
-export function daily() { const d = today(); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const area = Object.keys(AREAS)[h % 6], pr = rating(perf(save.car)), pace = Math.max(0, Math.min(1, (pr - 380) / 640)); return { id: 'daily', area, title: 'Daily race', kind: 'race', laps: 2, sky: HOURS[area][(h >> 4) % 4], pace, pay: 8000 + 2000 * Math.min(5, save.streak), rev: (h >> 6) % 2 === 1, daily: true }; }
+export function daily() { const d = today(); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const area = Object.keys(AREAS)[h % Object.keys(AREAS).length], pr = rating(perf(save.car)), pace = Math.max(0, Math.min(1, (pr - 380) / 640)); return { id: 'daily', area, title: 'Daily race', kind: 'race', laps: 2, sky: HOURS[area][(h >> 4) % 4], pace, pay: 8000 + 2000 * Math.min(5, save.streak), rev: (h >> 6) % 2 === 1, daily: true }; }

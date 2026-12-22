@@ -1,10 +1,8 @@
 // Left half of the screen steers, the right thumb drifts, uses items and boosts. Tilt and full pedals are options. Keys work too.
 import { pad, rumble } from './pad.js';
 import { mode } from './career.js';
+import { settings, saveSettings } from './settings.js'; export { settings, saveSettings };
 export const input = { x: 0, brake: false, nitro: false, item: false, horn: false, gas: 1 };
-const KEY = 'hyperline-settings';
-export const settings = Object.assign({ tilt: false, pedals: false, padAuto: false, line: false, abs: true, help: 1, sens: 1, sound: true, music: true, buzz: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
 export const buzz = (p) => { if (!settings.buzz) return; if (pad.on) rumble(p); else navigator.vibrate?.(p); };
 const R = 62, keys = new Set(); let sid = null, ox = 0, tx = 0, tilt = 0, hasTilt = false; const held = { brake: false, nitro: false, item: false, gas: false };
 export function initInput({ pad, stick, knob, brake, nitro, gas, item }) {

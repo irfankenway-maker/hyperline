@@ -29,9 +29,13 @@ export function buildTrack(id, reverse = false) {
   const k0 = head.map((h, i) => wrap(head[(i + 1) % n] - head[(i + n - 1) % n]) / (2 * step)); for (let i = 0; i < n; i++) { let s = 0; for (let j = -2; j <= 2; j++) s += k0[(i + j + n) % n]; T.k[i] = s / 5; }   // + bends right
   // the fast line: an elastic band pulled tight between the kerbs
   const o = new Float32Array(n), lim = half - 1.9; for (const [st, it] of [[6, 220], [3, 160], [1, 120]]) for (let q = 0; q < it; q++) for (let i = 0; i < n; i++) { const a = (i + n - st) % n, b = (i + st) % n, pa = T.pos[a], pb = T.pos[b], p = T.pos[i], r = T.right[i]; const mx = (pa.x + T.right[a].x * o[a] + pb.x + T.right[b].x * o[b]) / 2 - p.x, mz = (pa.z + T.right[a].z * o[a] + pb.z + T.right[b].z * o[b]) / 2 - p.z; o[i] += ((mx * r.x + mz * r.z) - o[i]) * .8; o[i] = clamp(o[i], -lim, lim); }
-  T.line = o; const L = T.pos.map((p, i) => [p.x + T.right[i].x * o[i], p.z + T.right[i].z * o[i]]), rad = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const a = L[(i + n - 3) % n], b = L[i], d = L[(i + 3) % n], h1 = Math.atan2(b[0] - a[0], -(b[1] - a[1])), h2 = Math.atan2(d[0] - b[0], -(d[1] - b[1])), ds = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(d[0] - b[0], d[1] - b[1])) / 2; rad[i] = Math.abs(wrap(h2 - h1)) / ds; }
-  T.curv = rad.map((_, i) => { let m = 0; for (let j = -1; j <= 1; j++) m += rad[(i + j + n) % n]; return m / 3; });
+  // the racing line of the realistic style: the path that bends the least, wide on the way in, close at the apex, wide on the way out
+  const w = Float32Array.from(o), room = half - 1.5, X = (i) => T.pos[i].x + T.right[i].x * w[i], Z = (i) => T.pos[i].z + T.right[i].z * w[i];
+  for (const [st, it] of [[8, 260], [4, 220], [2, 160], [1, 60]]) for (let q = 0; q < it; q++) for (let e = 0; e < n; e++) { const i = q & 1 ? n - 1 - e : e, a = (i + n - st) % n, b = (i + st) % n, a2 = (a + n - st) % n, b2 = (b + st) % n, r = T.right[i], mx = (4 * (X(a) + X(b)) - X(a2) - X(b2)) / 6 - T.pos[i].x, mz = (4 * (Z(a) + Z(b)) - Z(a2) - Z(b2)) / 6 - T.pos[i].z; w[i] = clamp(w[i] + ((mx * r.x + mz * r.z) - w[i]) * .9, -room, room); }
+  const bend = (o) => { const L = T.pos.map((p, i) => [p.x + T.right[i].x * o[i], p.z + T.right[i].z * o[i]]), rad = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = L[(i + n - 3) % n], b = L[i], d = L[(i + 3) % n], h1 = Math.atan2(b[0] - a[0], -(b[1] - a[1])), h2 = Math.atan2(d[0] - b[0], -(d[1] - b[1])), ds = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(d[0] - b[0], d[1] - b[1])) / 2; rad[i] = Math.abs(wrap(h2 - h1)) / ds; }
+    return rad.map((_, i) => { let m = 0; for (let j = -1; j <= 1; j++) m += rad[(i + j + n) % n]; return m / 3; }); };
+  const lines = [[o, bend(o)], [w, bend(w)]]; T.pick = (real) => { [T.line, T.curv] = lines[real ? 1 : 0]; }; T.pick(false);
   // safe speed for a given grip, braking included
   T.safe = (lat, brake, top) => { const v = new Float32Array(n); for (let i = 0; i < n; i++) v[i] = Math.min(top, Math.sqrt(lat / Math.max(1e-4, T.curv[i]))); for (let q = 0; q < 2; q++) for (let i = n - 1; i >= 0; i--) { const w = v[(i + 1) % n]; v[i] = Math.min(v[i], Math.sqrt(w * w + 2 * brake * step)); } return v; };
   // where the road runs over itself (or over a gap): there it is a deck on legs, and the ground belongs to whatever is below

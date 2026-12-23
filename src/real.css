@@ -1,0 +1,100 @@
+/* The realistic style: cobalt light on black, wide upright letters, and sixteen steps running under the buttons like a drum machine. Arcade keeps style.css as it is. */
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format("woff2")}
+.real{--ink:#090b10;--ink2:#141821;--red:#1f55ff;--hot:#ff2f55;--cream:#f4f6fb;--cyan:#8fd0ff;--gold:#ffd24d;--dim:#a3abbd;--line:#ffffff2b;--steps:repeating-linear-gradient(90deg,#ffffff3d 0 calc(6.25% - 3px),transparent 0 6.25%)}
+.real body,.real button,.real input,.real kbd{font-family:Archivo,system-ui,sans-serif;font-style:normal;font-stretch:108%;font-weight:600}
+.real body{font-size:15px}
+.real #rush{background:radial-gradient(ellipse at 50% 55%,transparent 55%,#1f55ff44 130%)}
+
+/* buttons: flat blocks */
+.real .row button::before,.real .big::before,.real #areas button::before,.real #tabs button::before,.real #list button::before,.real #rack>button::before,.real #rack .parts button::before,.real #rack .sw::before,.real #skill button::before,.real #fps button::before,.real #styles button::before,.real #songs button::before,.real #keys button::before,.real #toLayout::before{transform:none!important;border-radius:2px}
+.real .row button{font-size:15px;height:44px}.real .row button::before{background:#0d1017d9;box-shadow:inset 0 0 0 1px var(--line)}
+.real .big{font-size:21px;font-weight:750;font-stretch:122%;height:58px;padding:0 30px;letter-spacing:-.01em}.real .big::before{background:var(--red);box-shadow:none}
+.real .big::after{left:0;right:0;bottom:0;height:5px;transform:none;border-radius:0;background:linear-gradient(#fff,#fff) 0 0/6.25% 100% no-repeat,var(--steps);animation:step 1.79s steps(16,jump-none) infinite}
+@keyframes step{from{background-position:0 0,0 0}to{background-position:100% 0,0 0}}
+.real .big:active::before{transform:none;filter:brightness(1.25)}.real .big:active span{transform:none}.real .big:disabled::before{background:#232833}
+.real .txt{font-size:15px}
+.real .back{text-shadow:none}
+
+/* arrivals: a short slide without the lean */
+@keyframes rl{from{opacity:0;transform:translateX(-36px)}}@keyframes rr{from{opacity:0;transform:translateX(36px)}}
+.real .screen:not([hidden]) .col>*,.real .screen:not([hidden]) .acts>*,.real #list li,.real #rack>button,.real #rack .parts,.real #rack .sws,.real #rack label,.real #rack #palMix,.real #rack #palHonk,.real #endT,.real #tally>*,.real #layT,.real #picture,.real #wipe .card,.real #fresh{animation-name:rl}
+.real #brief.in>*,.real #spec .swap,.real #hints span,.real #news,.real #keys div{animation-name:rr}
+
+/* the race */
+.real .ctl{background:#090b10a6;border:1.5px solid #ffffff73}.real .ctl span{font-size:15px;font-weight:700}.real .ctl.down{background:var(--cream)}
+.real #nitro,.real #item,.real #slide,.real #warn,.real #stunt{display:none!important}
+.real #brake{width:116px;height:116px;right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 6px);background:#090b10a6;border-color:var(--hot);animation:none;box-shadow:none}.real #brake span{font-size:19px}.real #brake.down{background:var(--hot)}.real #brake.down span{color:#fff}
+.real #brake::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid var(--hot);opacity:0;transform:scale(1.12);transition:opacity .12s,transform .18s var(--out)}.real #play.late #brake::after{opacity:1;transform:none}
+.real .pedals #gas{width:104px;height:104px;right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 20px)}.real .pedals #brake{right:calc(var(--sr) + 126px);width:96px;height:96px}
+.real #tach{right:calc(var(--sr) + 138px);bottom:calc(var(--sb) - 6px);width:170px;height:102px;background:radial-gradient(closest-side,#05070cb8 30%,#05070c80 62%,transparent);background-size:100% 100%;box-sizing:content-box;padding:14px 18px;margin:0 -18px -14px 0}.real .pedals #tach{right:calc(var(--sr) + 236px)}
+.real #rank{text-shadow:0 0 14px #000a;top:calc(var(--st) - 6px)}.real #pos{font-size:58px;font-weight:800;font-stretch:112%;letter-spacing:-.04em;line-height:1}.real #of{font-size:20px;font-weight:600;opacity:.8}
+.real #info{text-shadow:0 0 8px #000c;font-size:15px;line-height:1.3;left:calc(var(--sl) + 124px);padding-left:12px;border-left:2px solid #ffffff59}.real #time{font-size:19px}.real #gap{color:var(--cyan)}.real .solo #info{border:0;padding:0;left:calc(var(--sl) + 4px)}
+.real #say{top:22%;font-size:18px}.real #say b{text-shadow:0 0 12px #000b;animation-name:rsay;font-weight:650;padding:6px 14px;background:#090b10b3;border-left:3px solid var(--c,#fff)}.real #say .cy,.real #say .go,.real #say .bad{color:var(--cream)}.real #say .cy{--c:var(--cyan)}.real #say .go{--c:var(--gold)}.real #say .bad{--c:var(--hot)}
+@keyframes rsay{0%{opacity:0;transform:translate(-50%,8px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
+.real #big b{font-stretch:125%;font-weight:800;font-size:78px;letter-spacing:-.03em;text-shadow:0 0 34px #0008;animation-name:rbig}.real #big b.txt2{font-size:40px}.real #big b.go{color:#fff}
+@keyframes rbig{0%{opacity:0;clip-path:inset(0 100% 0 0);transform:translate(-50%,-50%)}22%,80%{opacity:1;clip-path:inset(0);transform:translate(-50%,-50%)}100%{opacity:0;clip-path:inset(0 0 0 100%);transform:translate(-50%,-50%)}}
+.real #lights{transform:translate(-50%,calc(-160% - var(--st)));border-radius:3px;background:#090b10e6}.real #lights.on{transform:translate(-50%,0)}.real #lights i{border-radius:3px;width:52px;height:14px;background:#262b36}.real #lights i.r{background:var(--hot);box-shadow:0 0 20px var(--hot)}.real #lights.g i{background:#fff;box-shadow:0 0 24px #9fb9ff}
+.real #coach span{background:#090b10d9;border-radius:2px;border-left:3px solid var(--red);font-size:15px}.real #coach .r{right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 134px);max-width:270px}.real #coach em{font-style:normal}
+.real #knob,.real #stickHint i{background:#fff}
+#np,#bend{display:none}
+.real #np{position:absolute;left:calc(var(--sl) + 4px);bottom:calc(var(--sb) + 2px);display:flex;align-items:flex-end;gap:10px;pointer-events:none;opacity:0;transform:translateX(-24px);transition:opacity .4s,transform .5s var(--out);text-shadow:0 0 8px #000c;font-size:15px}.real #np.on{opacity:1;transform:none}
+#np i{display:inline-flex;gap:3px;align-items:flex-end;height:20px}#np u{width:4px;height:100%;background:var(--red);transform-origin:50% 100%;animation:eq .44s ease-in-out infinite alternate}#np u:nth-child(2){animation-duration:.31s}#np u:nth-child(3){animation-duration:.53s;background:#fff}#np u:nth-child(4){animation-duration:.37s}@keyframes eq{from{transform:scaleY(.2)}}
+/* marks for the bend just driven: ten cells, filled by the score */
+.real #bend{position:absolute;left:50%;top:calc(var(--st) + 2px);transform:translateX(-50%);display:grid;justify-items:center;gap:5px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 0 8px #000}.real #bend.on{opacity:1}#bend i{display:flex;gap:3px}#bend u{width:15px;height:7px;background:#ffffff38}#bend u.f{background:var(--c);animation:cell .3s var(--out) calc(var(--n)*28ms) both}@keyframes cell{from{transform:scaleY(3.2);opacity:0}}
+
+/* menu */
+.real #pitch{font-size:17px;font-weight:550;text-shadow:0 0 14px #000}
+.real #purse{font-size:21px;font-weight:700;color:var(--cream);text-shadow:0 0 14px #000}
+.real #news{background:#0d1017f2;border-left-color:var(--red);border-radius:2px}
+/* career */
+.real #career::before{background:linear-gradient(90deg,#090b10eb,#090b1099 62%,#090b10c9)}
+.real #areas button,.real #tabs button{font-size:15px}.real #areas button::before,.real #tabs button::before{background:#141821d9}
+.real #areas .on::before,.real #tabs .on::before,.real #list button.on::before,.real #rack>button.on::before{background:var(--cream)}
+.real #areaT{font-size:29px;font-stretch:122%;font-weight:750;letter-spacing:-.02em}.real #areaP{font-size:15px;color:var(--dim)}
+.real #list{gap:0;border-top:1px solid var(--line)}.real #list li{border-bottom:1px solid var(--line)}.real #list button{font-size:15px;height:47px;padding:0 14px}.real #list button::before{background:transparent;border-radius:0}.real #list b{font-weight:650}.real #list small{font-size:13px;font-weight:500}
+.real .st svg.f,.real .on .st svg.f{fill:var(--gold)}.real .on .st svg.f{fill:#c78a00}
+.real #brief h3{font-size:25px;font-stretch:118%;font-weight:750;letter-spacing:-.015em}.real #brief p{font-size:15px;font-weight:500}.real #brief blockquote{font-size:15px;color:var(--cyan)}.real #evD{font-size:15px;font-weight:500}.real #hours .on{color:var(--cream)}.real #hours .on svg{transform:none}.real #hours span{font-size:14px}
+/* garage */
+.real #garage::before{background:linear-gradient(90deg,#090b10c4,transparent 33%,transparent 58%,#090b10de 82%)}
+.real #rack>button{font-size:15px}.real #rack>button::before,.real #rack .parts button::before{background:#10141ce0}.real #rack .on::before{background:var(--cream)}.real #rack small{font-size:13px}
+.real .pips i{transform:none;border-radius:0;width:22px;height:5px}.real .pips i.f{background:var(--red)}.real .on .pips i{background:#0002}
+.real #rack label b{color:var(--cream)}.real #rack input[type=text]{border-radius:2px;background:#10141c;text-transform:none;font-size:17px}
+.real #carT{font-stretch:122%;font-size:clamp(28px,4.6vw,38px);letter-spacing:-.025em;font-weight:780}.real #carM,.real #carP{font-size:14px;font-weight:500}.real #carM{color:var(--dim)}.real #carP{color:var(--cream)}
+.real #bars{font-size:14px}.real #bars dd{transform:none;border-radius:0;height:5px}.real #bars u{background:var(--red)}.real #take{font-size:18px}
+.real #pickT{color:var(--cream);font-stretch:118%;font-size:21px;animation-name:rl!important}
+/* settings, results */
+.real .dim{background:#090b10ed}.real #pauseT{font-stretch:122%;font-size:38px;font-weight:780;letter-spacing:-.025em}
+.real #opts label,.real #skillRow,.real #fpsRow,.real #styleRow,.real #songRow{font-size:15px}.real #skillP,.real #fpsP,.real #styleP,.real #songP{font-size:13px;font-weight:500}
+.real #opts input[type=checkbox]{transform:none;border-radius:13px;background:#2a303c}.real #opts input[type=checkbox]::after{border-radius:50%}.real #opts input:checked{background:var(--red)}
+.real #skill button::before,.real #fps button::before,.real #styles button::before,.real #songs button::before,.real #keys button::before,.real #toLayout::before{background:#1b202b}
+.real #skill .on::before,.real #fps .on::before,.real #styles .on::before,.real #songs .on::before{background:var(--cream)}.real #skill button,.real #fps button,.real #styles button,.real #songs button{font-size:14px}
+.real #end{background:linear-gradient(90deg,#090b10f0 0,#090b10a6 45%,transparent 72%)}.real #endT{font-stretch:125%;font-weight:800;letter-spacing:-.03em;font-size:clamp(32px,5.4vw,48px)}.real #endP{font-size:16px;font-weight:500}.real #tally{font-size:15px;font-weight:500}.real #tally .tot{font-size:21px;color:var(--cream);font-weight:750}
+.real #stars svg.f{filter:none;animation-name:rstar}@keyframes rstar{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.92);opacity:1}}
+.real #layT,.real #wipeT{font-stretch:120%;letter-spacing:-.02em}.real #picture .body{fill:#171c26}.real #picture .glass{fill:#090b10}.real #picture [data-k]{fill:#4a5265}.real #layDone::before,.real #wipeNo::before{background:var(--red)}
+
+/* between screens: the level meter of a mixing desk */
+.real #boot i{background:var(--ink);transform:scaleY(1);transform-origin:50% 100%;top:0;height:100%;width:25.2%;left:calc(25%*var(--k))!important}.real #boot i:nth-child(1){--k:0}.real #boot i:nth-child(2){--k:1;background:var(--red)}.real #boot i:nth-child(3){--k:2;background:var(--ink)}.real #boot i:nth-child(4){--k:3;background:#f4f6fb}
+.real #boot p{transform:none;background:none;font-stretch:122%;font-size:22px;padding:0;position:absolute;left:calc(var(--sl) + 16px);bottom:calc(var(--sb) + 8px)}
+.real #boot.pre i{transform:scaleY(0)}.real #boot.off i{transform:scaleY(0);transform-origin:50% 0}
+.real #rotate svg{fill:var(--red)}
+.real #ver{font-size:13px;font-weight:500}.real #fresh{border-radius:2px;font-size:14px}
+.real kbd{border-radius:4px;font-weight:750;font-size:13px}.real #hints{font-size:14px}
+
+/* controller */
+.real .nav #tach{right:calc(var(--sr) + 2px)}.real .nav #tach{width:210px;height:126px}
+.real .nav #coach .r{right:calc(var(--sr) + 2px);bottom:calc(var(--sb) + 146px)}
+.real .nav .big:focus::before{box-shadow:0 0 0 3px var(--ink),0 0 0 6px #fff,0 0 26px #1f55ffc0!important}.real .nav .screen button:focus::before{box-shadow:0 0 0 2px var(--ink),0 0 0 5px #fff,0 0 22px #1f55ffb0}
+.real .nav #opts label:focus-within,.real .nav #rack label:focus-within{background:#1f55ff40;box-shadow:inset 3px 0 0 #fff}
+
+/* rows both styles share */
+#styleRow,#songRow{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 18px;font-size:17px;margin-bottom:6px}#styleRow[hidden],#songRow[hidden]{display:none}#styleP,#songP{grid-column:2;font-size:14px;color:var(--dim);line-height:1.2}
+#styles,#songs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}#songs{grid-template-columns:.7fr repeat(3,1fr)}#styles button,#songs button{position:relative;isolation:isolate;min-height:40px;padding:0 4px;font-size:16px;line-height:1.05}#styles button::before,#songs button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:#2b2848;border-radius:4px;transition:background .18s}#styles .on span,#songs .on span{color:var(--ink)}#styles .on::before,#songs .on::before{background:var(--gold)}
+.nav #styleRow,.nav #songRow{padding:0 10px;margin:0 -10px 6px}
+@media (min-height:560px){.real #tach{width:230px;height:138px}.real .nav #tach{width:250px;height:150px}.real body{font-size:16px}}
+@media (max-height:379px){.real #list button{height:42px}}
+@media (prefers-reduced-motion:reduce){.real .big::after,#np u,#bend u.f{animation:none!important}}
+/* the settings list is longer than a phone is tall */
+#opts{max-height:calc(100dvh - var(--st) - var(--sb));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:4px 10px 4px 12px;margin-right:-10px}#opts::-webkit-scrollbar{display:none}#pause .acts{align-self:end}
+.real #list button.on:disabled,.real #areas .on:disabled{color:#090b10a8}
+/* the position and times stay readable over bright buildings */
+.real #play::before{content:"";position:absolute;inset:0 auto auto 0;width:min(46vw,460px);height:150px;background:radial-gradient(ellipse 100% 100% at 0 0,#05070cc9,#05070c70 45%,transparent 72%);pointer-events:none;z-index:-1}

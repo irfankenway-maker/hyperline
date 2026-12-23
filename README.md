@@ -1,12 +1,16 @@
 # Hyperline
 
-Arcade street racing for the phone browser and the Steam Deck. Twenty-four real cars, a cartoon one in Free Play, ten places (three in Japan, a valley of dinosaurs, a red canyon, an icy bay under the northern lights, a base on the Moon) with roads that loop over and under themselves, four times of day, 40 career events, all real 3D with three.js. Hold a drift to charge a boost in three colours, grab items, and do stunts off the ramps.
+Street racing for the phone browser and the Steam Deck. Twenty-four real cars, a cartoon one in Free Play, ten places (three in Japan, a valley of dinosaurs, a red canyon, an icy bay under the northern lights, a base on the Moon) with roads that loop over and under themselves, four times of day, 40 career events, all real 3D with three.js. It has two driving styles, picked in Settings: Realistic (weight, grip, braking points, clean racing) and Arcade (hold a drift to charge a boost in three colours, grab items, do stunts off the ramps).
 
 - `npm run dev` to work on it, `npm run build` to build, `npm run preview` to serve the build on port 4173.
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.
 - `node scripts/shots.mjs` takes pictures of every screen; `node scripts/icons.mjs` renders the icons.
 - `node scripts/arcade.mjs` pictures every item and effect, `scripts/look.mjs` looks round a place, `scripts/hours.mjs` pictures a place at each time of day, `scripts/crash.mjs` measures how long cars stay caught on each other, `scripts/lab.mjs` shows a car, `scripts/sounds.mjs` measures the sounds (these need `npm run dev`; set `URL`). `scripts/signs.mjs` draws the Japanese signs, set in Noto Sans JP (SIL Open Font License).
-- `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. Engine and effect sounds are synthesised in `src/audio.js`.
+- `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. That song belongs to the Arcade style. The three techno tracks of the Realistic style, `redline.ogg`, `afterglow.ogg` and `breaker.ogg`, come from `python3 tools/techno.py` (needs numpy, scipy and numba too). Engine and effect sounds are synthesised in `src/audio.js`.
+
+## The two styles
+
+`settings.style` is `real` or `arcade`, and a race keeps the one it started with (`game.real`). `src/real.js` is the realistic car (four tyres that share grip between turning, braking and power), its rivals and the marks for each bend; `src/real.css` is its look. Items, ramps, drift levels and nitro exist only in Arcade, where drift trials are precision trials in Realistic. Best times are kept apart. `node scripts/real.mjs all fit` drives every event realistically with a car that matches the field, `scripts/race.mjs` does the same for Arcade, and `node scripts/style.mjs` checks the switch and the music.
 
 ## Steam Deck
 
@@ -22,7 +26,7 @@ To ship a new version: raise `version` in `desktop/package.json`, push to main, 
 
 Where things are: `src/specs.js`, `src/specs2.js` and `src/specs3.js` car shapes and figures, `src/pal.js` Biscuit, our own cartoon car, `src/cars.js` car builder, `src/track.js` roads and racing line, `src/world.js` scenery (`src/japan.js` for Tokyo, Fuji and Haruna), `src/arcade.js` drift levels, items, ramps and stunts, `src/sky.js` skies and times of day, `src/contact.js` car against car, `src/game.js` driving, rivals and rules, `src/career.js` events, prices and saved progress, `src/main.js` screens.
 
-Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).
+Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typefaces are Kanit and Archivo (both SIL Open Font License).
 
 Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. `node scripts/pace.mjs` checks it on pretend 60 and 120 Hz screens.
 

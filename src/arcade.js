@@ -92,11 +92,11 @@ export class Arcade {
   }
   delta(a, b) { const L = this.T.len; let d = (b - a) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; return d; }
   reset() { for (const b of this.boxes) b.off = 0; for (const l of Object.values(this.shotM)) for (const m of l) m.visible = false; for (const m of [...this.spillM, ...this.waveM]) m.visible = false; this.shots = []; this.spills = []; this.waves = []; this.warn = 0; }
-  start(ev) { this.reset(); this.on = ['race', 'duel', 'knock'].includes(ev.kind); this.show(true); }
-  show(v) { this.cage.visible = this.core.visible = this.halo.visible = v && this.on; this.road.visible = true; }
+  start(ev) { this.reset(); this.on = !this.game.real && ['race', 'duel', 'knock'].includes(ev.kind); this.show(true); }
+  show(v) { this.cage.visible = this.core.visible = this.halo.visible = v && this.on; this.road.visible = !this.game.real; }
 
   // ---- height above the road: ramps, flight, landing, stunts
-  onRamp(s, lat, slack = 0) { for (const r of this.ramps) { const d = this.delta(r.s, s); if (d >= 0 && d <= RAMP.len && Math.abs(lat - r.lat) < r.w / 2 + slack) return { r, u: d / RAMP.len }; } return null; }
+  onRamp(s, lat, slack = 0) { if (this.game.real) return null; for (const r of this.ramps) { const d = this.delta(r.s, s); if (d >= 0 && d <= RAMP.len && Math.abs(lat - r.lat) < r.w / 2 + slack) return { r, u: d / RAMP.len }; } return null; }
   fly(c, dt) {
     const g = this.game; c.h ??= 0; c.vy ??= 0; const up = this.onRamp(c.s, c.lat);
     if (!c.air) {
@@ -140,6 +140,7 @@ export class Arcade {
   }
 
   step(dt) {
+    if (this.game.real) return;
     const g = this.game, T = this.T, t = g.t, cars = g.cars, live = !g.result; this.coreU.t.value = this.arrow.uniforms.t.value = t;
     for (const c of cars) { for (const k of ['shield', 'over', 'inv', 'zap', 'spinT']) if (c[k] > 0) c[k] -= dt; if (c.rollT > 0 && (c.rollT -= dt) <= 0) { c.item = c.next; if (c.me) g.onEvent('got', c.item); } if (c.ai && this.on && live) this.plan(c, dt);
       if (c.h < .4 && !c.ghost) for (const p of this.pads) { const d = this.delta(p.s, c.s); if (d > 0 && d < p.len + c.v * dt && Math.abs(c.lat - p.lat) < p.w / 2 + .5 && !(c.padT > t)) { c.padT = t + 1; this.push(c, 2, 1); if (c.me) g.onEvent('pad'); } } }

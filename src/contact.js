@@ -34,8 +34,8 @@ export class Contact {
     if (Math.abs(nx) < .5) { let sd = Math.abs(x) > .25 ? Math.sign(x) : (me && Math.abs(me.steer) > .15 ? Math.sign(me.steer) * (me === a ? -1 : 1) : x < 0 ? -1 : 1); nx += sd * .42; const l = Math.hypot(nx, ny); nx /= l; ny /= l; }
     const ia = a.me ? .62 : 1, ib = b.me ? .62 : 1;
     // trade speed along the line of contact, with a little bounce
-    const vx = (c, h) => (c.me ? Math.sin(wrap(c.dir - h)) * c.v : c.vl || 0) + c.kx, vy = (c, h) => (c.me ? Math.cos(wrap(c.dir - h)) * c.v : c.v), rel = (vx(b, hb) - vx(a, ha)) * nx + (vy(b, hb) - vy(a, ha)) * ny, side = Math.abs(nx) > .8;
-    if (rel < 0) { const J = -(side ? 1.45 : 1.3) * rel / (ia + ib); for (const [c, k] of [[a, -J * ia], [b, J * ib]]) { c.kx = clamp(c.kx + nx * k, -7, 7); c.v = Math.max(0, c.v + ny * k); if (!c.me) c.shove = .7; } }
+    const vx = (c, h) => (c.me ? Math.sin(wrap(c.dir - h)) * c.v : c.vl || 0) + c.kx, vy = (c, h) => (c.me ? Math.cos(wrap(c.dir - h)) * c.v : c.v), rel = (vx(b, hb) - vx(a, ha)) * nx + (vy(b, hb) - vy(a, ha)) * ny, side = Math.abs(nx) > .8, lim = g.real ? 3.5 : 7;
+    if (rel < 0) { const J = -(g.real ? 1.1 : side ? 1.45 : 1.3) * rel / (ia + ib); for (const [c, k] of [[a, -J * ia], [b, J * ib]]) { c.kx = clamp(c.kx + nx * k, -lim, lim); c.v = Math.max(0, c.v + ny * k); if (!c.me) c.shove = .7; } }
     if (live && rel < -.6 && !pass) { const hit = -rel; if (this.quiet <= 0) { g.onEvent('rub', Math.max(1, hit)); this.quiet = .35; } g.rubT = .5; if (hit > 3) g.fx.shake = Math.max(g.fx.shake, clamp(hit / 22, .15, .6)); P.set((a.x + b.x) / 2, a.y + .5, (a.z + b.z) / 2); g.fx.sparks(P, Math.sin(me.dir) * me.v, -Math.cos(me.dir) * me.v, 0, 0, clamp(hit * 1.5, 3, 12) | 0); }
     // slide them apart, smoothly; whoever has room takes what the other cannot
     const p = Math.min(pen, .16), wa = ia / (ia + ib), la = this.shift(a, -nx * p * wa, -ny * p * wa), want = nx * p, got = this.shift(b, want + la, ny * p * (1 - wa)); if (Math.abs(got) < Math.abs(want + la) - 1e-4) this.shift(a, got - want - la, 0);

@@ -2,6 +2,7 @@
 import { SPECS, ORDER, STARTERS } from './specs.js';
 import { PAL, cleanName } from './pal.js';
 import { HOURS } from './sky.js';
+import { isReal, settings } from './settings.js';
 export { SPECS, ORDER, STARTERS };
 export const AREAS = {
   city: { name: 'Marina Bay', line: 'Skyline, wet tarmac and concrete walls', rival: { name: 'Rin Takeda', car: 'gtr', paint: 3, say: 'You drive like a tourist. Try to keep me in view.', lose: 'Fine. The bay is yours.' } },
@@ -62,6 +63,11 @@ export const EVENTS = [
 export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;
 export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Rival race', time: 'Time trial', drift: 'Drift trial' };
 export const howTo = (e) => ({ race: `${e.laps} laps against nine others. Finish in the top three to move on.`, knock: 'Ten cars. Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, ten cars. Beat ${AREAS[e.area].rival.name}.`, time: 'One lap with nine cars on your tail. Chase the ghost, it runs the gold time.', drift: 'One lap, ten cars, and only style counts. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
+// The realistic style marks bends instead of slides, so those five events have other names and other goals there.
+const CLEAN = { s2: 'By the Numbers', t3: 'Neon Lines', h2: 'Mountain Master', m2: 'Dust and Discipline', l2: 'Zero Error' };
+export const titleOf = (e, real = isReal()) => (real && CLEAN[e.id]) || e.title, kindOf = (e, real = isReal()) => (real && e.kind === 'drift' ? 'Precision trial' : KINDS[e.kind]), lineOf = (id) => (isReal() && id === 'moon' ? 'Grey dust, long shadows and the Earth overhead' : AREAS[id].line);
+export const tellOf = (e) => (isReal() ? { knock: 'Ten cars. Whoever is last when the clock runs out is gone. Hold your place and pass cleanly.', drift: 'One lap, ten cars. Every bend is marked for line and speed, and a wall costs you the whole bend.' }[e.kind] : 0) || howTo(e);
+export const bestKey = (e, real = isReal()) => (real ? `${e.id}:r` : e.id);
 export const DRIVERS = ['Mika', 'Jonas', 'Aisha', 'Dario', 'Priya', 'Tomas', 'Yuki', 'Nadia', 'Marcus', 'Wei'];
 
 // Biscuit lives in Free Play only; the career garage has the real cars.
@@ -78,7 +84,7 @@ export function useSave(free) {
 // start over: only the save being played, never the other one
 export const wipeSave = () => { try { localStorage.removeItem(KEYS[+mode.free]); } catch {} useSave(mode.free); persist(); };
 useSave(new URLSearchParams(location.search).get('free') === '1' || read(FLAG) === 1);
-export const UP = { engine: { name: 'Engine', does: 'More speed and pull' }, tyres: { name: 'Tyres', does: 'More grip in corners' }, nitro: { name: 'Nitro', does: 'Longer, stronger boost' } }, MAXUP = 4;
+export const UP = { engine: { name: 'Engine', does: 'More speed and pull' }, tyres: { name: 'Tyres', does: 'More grip in corners' }, nitro: { get name() { return isReal() ? 'Brakes' : 'Nitro'; }, get does() { return isReal() ? 'Shorter stops' : 'Longer, stronger boost'; } } }, MAXUP = 4;
 export const ups = (id) => Object.assign(mode.free ? { engine: MAXUP, tyres: MAXUP, nitro: MAXUP } : { engine: 0, tyres: 0, nitro: 0 }, save.up[id]);
 export const upCost = (id, k) => Math.round((1500 + SPECS[id].price * .045) * [1, 1.8, 3, 5][ups(id)[k]] / 100) * 100;
 // a paint is one of the maker's six, or your own [body, details, wheels]
@@ -92,7 +98,7 @@ export const SKILL = [
   { name: 'Hard', line: 'Faster rivals, prizes up by a quarter', lat: 1.18, top: 1.05, acc: 1.15, lo: .6, hi: .32, goals: 1.3, wait: .6, pay: 1.25 },
   { name: 'Expert', line: 'No mercy, prizes up by half', lat: 1.42, top: 1.12, acc: 1.35, lo: .25, hi: .34, goals: 1.6, wait: .35, pay: 1.5 },
 ];
-export const foePerf = (pace, k) => { const p = pacePerf(pace); p.lat *= k.lat; p.top *= k.top; p.acc *= k.acc; return p; }, goalsOf = (ev, k) => ev.goals?.map((g) => Math.round(g * k.goals / 100) * 100);
+export const foePerf = (pace, k) => { const p = pacePerf(pace); p.lat *= k.lat; p.top *= k.top; p.acc *= k.acc; return p; }, goalsOf = (ev, k, real = isReal()) => real ? ev.goals && [62, 76, 88].map((g) => Math.round(g + (k.goals - 1) * 12)) : ev.goals?.map((g) => Math.round(g * k.goals / 100) * 100);
 export const rating = (p) => Math.round(400 + (p.top - 79) * 9 + (p.acc - 11.9) * 42 + (p.lat - 26) * 30);
 export const today = () => new Date().toLocaleDateString('en-CA');
 export function daily() { const d = today(); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const area = Object.keys(AREAS)[h % Object.keys(AREAS).length], pr = rating(perf(save.car)), pace = Math.max(0, Math.min(1, (pr - 380) / 640)); return { id: 'daily', area, title: 'Daily race', kind: 'race', laps: 2, sky: HOURS[area][(h >> 4) % 4], pace, pay: 8000 + 2000 * Math.min(5, save.streak), rev: (h >> 6) % 2 === 1, daily: true }; }

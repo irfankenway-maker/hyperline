@@ -14,7 +14,7 @@ export function startAudio() {
 }
 const MUS = .5;
 export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; } }
-export const suspend = () => { song?.el.pause(); ac?.suspend(); }, resume = () => { ac?.resume(); if (track?.name === 'race') song?.el.play().catch(() => {}); };
+export const suspend = () => { song?.el.pause(); ac?.suspend(); }, resume = () => { ac?.resume(); if (playing) song?.el.play().catch(() => {}); };
 function sing(m, type, rpm, load, vol) { const t = now(), v = VOICE[type] ?? VOICE.i6, f = v[0] + (v[1] - v[0]) * rpm; m.g.gain.setTargetAtTime(vol, t, .06); for (const [o, k] of m.o) o.frequency.setTargetAtTime(f * k, t, .03); m.f.frequency.setTargetAtTime(260 + rpm * 1500 + load * 1700 * v[2], t, .06); m.lfo.frequency.setTargetAtTime(f / 6, t, .05); m.w.frequency.setTargetAtTime(700 + rpm * 2600, t, .08); m.wg.gain.setTargetAtTime(v[3] * load * rpm * .5, t, .1); }
 // one call per frame with everything the ear needs
 export function drive(o) {
@@ -27,17 +27,22 @@ export function drive(o) {
   if (o.foe) sing(foeE, o.foe.type, o.foe.rpm, .7, .13 * o.foe.near ** 2); else foeE.g.gain.setTargetAtTime(0, t, .1);
 }
 const load = (url) => { if (!bufs.has(url)) bufs.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { bufs.delete(url); return null; })); return bufs.get(url); };
-// The five minute race song is streamed, because unpacked it would take over 100 MB of memory.
-// It carries on from where it stopped, so the whole song is heard over a few races.
-let song = null;
-async function raceSong(me) {
-  if (!song) { const r = await fetch('/audio/race.ogg').catch(() => null); if (!r?.ok) return; const el = new Audio(URL.createObjectURL(await r.blob())); if (!song) { const g = ac.createGain(); g.gain.value = 0; ac.createMediaElementSource(el).connect(g).connect(mus); el.loop = true; song = { el, g }; } }
-  if (track !== me) return; clearTimeout(song.stop); await song.el.play().catch(() => {}); if (track !== me) return; song.g.gain.cancelScheduledValues(now()); song.g.gain.setTargetAtTime(1, now(), .15);
+// Long songs are streamed, because unpacked each would take over 100 MB of memory. The Arcade song carries on from where it
+// stopped, so all of it is heard over a few races; the techno tracks are lined up so that the drop lands on the green light.
+export const TRACKS = [{ id: 'redline', name: 'Redline Logic', drop: 28.235 }, { id: 'afterglow', name: 'Afterglow', drop: 30.476 }, { id: 'breaker', name: 'Breaker', drop: 27.826 }];
+const LONG = new Set(['race', ...TRACKS.map((t) => t.id)]), songs = {}; let song = null, dull = false, playing = false;
+// "far" is the same track heard through a wall: what the menus and the pause screen get
+export function far(on) { dull = on; if (!song || song.name === 'race') return; const t = now(); song.f.frequency.cancelScheduledValues(t); song.f.frequency.setTargetAtTime(on ? 340 : 20000, t, on ? .16 : .3); if (playing) { song.g.gain.cancelScheduledValues(t); song.g.gain.setTargetAtTime(on ? .75 : 1, t, .2); } }
+async function stream(name, me, at) {
+  if (!songs[name]) { const r = await fetch(`/audio/${name}.ogg`).catch(() => null); if (!r?.ok) { if (track === me) track = null; return; } const el = new Audio(URL.createObjectURL(await r.blob())); if (!songs[name]) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = 20000; ac.createMediaElementSource(el).connect(f).connect(g).connect(mus); el.loop = true; songs[name] = { name, el, g, f }; } }
+  if (track !== me) return; const q = (song = songs[name]); clearTimeout(q.stop); if (q.el.readyState < 1) await new Promise((r) => { q.el.addEventListener('loadedmetadata', r, { once: true }); setTimeout(r, 1500); }); if (at) q.el.currentTime = Math.max(0, at()); await q.el.play().catch(() => {}); if (track !== me) return; playing = true; const t = now(); q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(dull && name !== 'race' ? .75 : 1, t, name === 'race' ? .15 : .06); if (name !== 'race') { q.f.frequency.cancelScheduledValues(t); q.f.frequency.setValueAtTime(dull ? 340 : 20000, t); }
 }
-function songOff() { if (!song) return; song.g.gain.cancelScheduledValues(now()); song.g.gain.setTargetAtTime(0, now(), .3); clearTimeout(song.stop); song.stop = setTimeout(() => song.el.pause(), 1500); }
-export const songAt = () => song && { t: song.el.currentTime, len: song.el.duration, on: !song.el.paused, gain: song.g.gain.value };
-export async function music(name, loop = true) {
-  want = name; if (!ac || track?.name === name) return; const old = track; track = { name }; if (old?.name === 'race') songOff(); if (name === 'race') { if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } return raceSong(track); } if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } if (!name) return; const me = track, b = await load(`/audio/${name}.ogg`); if (!b || track !== me) return;
+function songOff(q = song) { playing = false; if (!q) return; q.g.gain.cancelScheduledValues(now()); q.g.gain.setTargetAtTime(0, now(), .3); clearTimeout(q.stop); q.stop = setTimeout(() => q.el.pause(), 1500); }
+export const songAt = () => song && { name: song.name, now: track?.name, t: song.el.currentTime, len: song.el.duration, on: !song.el.paused, gain: song.g.gain.value, cut: song.f.frequency.value };
+// at: a function giving the second to start from, asked at the last moment
+export async function music(name, loop = true, at = null) {
+  want = name; if (!ac) return; const old = track; if (old?.name === name) { if (at && song?.name === name && playing) song.el.currentTime = Math.max(0, at()); return; } track = name ? { name } : null; if (old && LONG.has(old.name)) songOff(songs[old.name]); if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .3); old.s.stop(now() + 2); } if (!name) return; if (LONG.has(name)) return stream(name, track, at);
+  const me = track, b = await load(`/audio/${name}.ogg`); if (!b || track !== me) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = loop; g.gain.setValueAtTime(0, now()); g.gain.linearRampToValueAtTime(1, now() + (loop ? .4 : .02)); s.connect(g).connect(mus); s.start(); me.s = s; me.g = g;
 }
 // quiet sounds are lifted so that they carry over the engine and the music
@@ -57,6 +62,7 @@ const bank = {
   throw: (t, v) => { nz(t, .3, 'bandpass', 400, 1600, .5 * v, 1.4); tone(t + .02, .22, 'triangle', 240, 90, .3 * v); }, fire: (t, v) => { nz(t, .8, 'bandpass', 2600, 500, .6 * v, .9); tone(t, .5, 'sawtooth', 900, 160, .13 * v); tone(t, .2, 'sine', 140, 50, .5 * v); }, splat: (t, v) => { nz(t, .3, 'lowpass', 1200, 200, .7 * v, 3); for (let i = 0; i < 4; i++) tone(t + .05 + i * .06, .1, 'sine', 300 - i * 40, 520 - i * 60, .16 * v); },
   pulse: (t, v) => { tone(t, .9, 'sine', 420, 34, .7 * v); tone(t, .6, 'sawtooth', 1500, 90, .12 * v); nz(t, .7, 'bandpass', 3500, 300, .4 * v, 1.5); }, shield: (t, v) => { [440, 554, 659, 880].forEach((f, i) => tone(t + i * .05, .5, 'sine', f, f * 1.01, .13 * v)); }, over: (t, v) => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * .06, .3, 'square', f, f, .075 * v)); nz(t, 1, 'bandpass', 500, 4500, .4 * v, 1); },
   spin: (t, v) => { nz(t, .9, 'bandpass', 1900, 1000, .55 * v, 7); nz(t, .3, 'lowpass', 1500, 80, .8 * v); tone(t, .7, 'triangle', 700, 170, .18 * v); tone(t, .22, 'square', 120, 40, .3 * v); }, hitfoe: (t) => { nz(t, .4, 'lowpass', 1600, 80, .6); [988, 1319].forEach((f, i) => tone(t + .06 + i * .07, .22, 'triangle', f, f, .19)); }, block: (t) => { tone(t, .5, 'triangle', 1500, 700, .22); tone(t, .4, 'sine', 2230, 2200, .12); nz(t, .3, 'highpass', 4000, 7000, .22); },
+  crack: (t, v) => { for (const d of [0, .055, .1]) { nz(t + d, .05, 'bandpass', 1500 - d * 6000, 320, .5 * v, 1.2); tone(t + d, .05, 'square', 150, 60, .16 * v); } }, tier: (t, v) => { const f = [0, 587, 784][v]; tone(t, .09, 'square', f, f, .05); tone(t + .07, .22, 'triangle', f * 1.5, f * 1.5, .13); },
   bounce: (t) => { tone(t, .13, 'sine', 210, 95, .4); nz(t, .06, 'lowpass', 1400, 400, .3); }, pop: (t) => { nz(t, .3, 'lowpass', 2200, 120, .5); tone(t, .18, 'square', 160, 45, .2); }, warn: (t) => { tone(t, .07, 'square', 1480, 1480, .08); tone(t + .08, .06, 'square', 1110, 1110, .06); }, empty: (t) => tone(t, .06, 'triangle', 260, 200, .1),
   shift: (t) => { nz(t, .09, 'bandpass', 1400, 500, .22, 1.4); tone(t, .08, 'square', 130, 60, .12); }, hit: (t, v) => { nz(t, .4, 'lowpass', 1800, 90, .8 * v); tone(t, .25, 'square', 110, 38, .35 * v); nz(t, .2, 'highpass', 4000, 2500, .2 * v); }, scrape: (t) => nz(t, .12, 'bandpass', 2600, 1900, .18, 3),
   pass: (t) => [660, 880].forEach((f, i) => tone(t + i * .07, .18, 'triangle', f, f, .16)), near: (t) => { nz(t, .28, 'bandpass', 2400, 500, .3, 1.5); tone(t + .04, .15, 'triangle', 980, 1300, .12); }, bank: (t) => [784, 988, 1318].forEach((f, i) => tone(t + i * .055, .2, 'triangle', f, f, .14)),

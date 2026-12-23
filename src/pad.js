@@ -1,9 +1,10 @@
 // Controllers and keyboard in the menus: a highlight you move with the stick or d-pad, plus the race buttons.
 // The Steam Deck, Xbox and PlayStation pads all arrive with the browser's "standard" button order.
 import { binds } from './binds.js';
+import { settings } from './settings.js';
 const $ = (id) => document.getElementById(id), DZ = .14;
 export const app = location.protocol === 'app:'; // the downloadable version
-export const pad = { on: false, x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0, id: null };
+export const pad = { on: false, x: 0, gas: 0, brake: false, press: 1, nitro: false, item: false, horn: false, rx: 0, id: null };
 let hooks = {}, prev = [], rep = 0, dir = '', mem = '', seen = '', since = 0, rest = true, cap = null, pWas = false;
 export const navOn = (v) => { if (pad.on === v) return; pad.on = v; document.body.classList.toggle('nav', v); if (!v) { document.activeElement?.blur?.(); mem = ''; } hooks.mode?.(v); };
 export function initPad(h) {
@@ -51,7 +52,7 @@ export function pollPad(dt) {
   if (s === 'play') {
     // a button held while leaving a menu must be let go before it counts
     if (rest) { if (!dn(0) && !dn(1)) rest = false; }
-    const gas = amt('gas'), p = on('pause'); pad.x = amt('right') - amt('left'); pad.gas = gas > .06 ? Math.min(1, gas * 1.15) : 0; pad.brake = on('drift', .2); pad.nitro = on('nitro'); pad.item = on('item'); pad.horn = on('horn'); if (p && !pWas) hooks.start(); pWas = p;
+    const gas = amt('gas'), p = on('pause'); pad.x = amt('right') - amt('left'); pad.gas = gas > .06 ? Math.min(1, gas * 1.15) : 0; pad.press = Math.min(1, amt('drift') * 1.1); pad.brake = on('drift', settings.style === 'arcade' ? .2 : .05); pad.nitro = on('nitro'); pad.item = on('item'); pad.horn = on('horn'); if (p && !pWas) hooks.start(); pWas = p;
   } else {
     rest = true; pWas = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = pad.horn = false; pad.rx = dead(ax[2] || 0);
     const d = dn(12) ? 'u' : dn(13) ? 'd' : dn(14) ? 'l' : dn(15) ? 'r' : Math.max(Math.abs(lx), Math.abs(ly)) > .5 ? (Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'r' : 'l') : ly > 0 ? 'd' : 'u') : '';

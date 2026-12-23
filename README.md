@@ -29,3 +29,5 @@ Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the defau
 Reset my progress: in Settings from the menu, not during a race. It clears only the save being played (career or Free Play). `node scripts/wipe.mjs` checks it.
 
 Every event has ten cars (`FIELD` in `src/game.js`); far-off rivals use simple wheels so the bigger field stays cheap to draw.
+
+Updates: the web build writes `version.json` and a running game compares itself with it; the Deck file downloads releases by itself. Both show it on the menu with an Update button (`src/update.js`, `desktop/update.cjs`), so raise the version for every change players should get. Checks: `node scripts/update.mjs`, and `node desktop/test-update.mjs <old file> <new file>`.

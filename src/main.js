@@ -11,6 +11,7 @@ import { Game } from './game.js';
 import { PAL, NAMES, cleanName } from './pal.js';
 import { LETTERS, WIDTH } from './title.js';
 import { Pace, LIMITS } from './pace.js';
+import { HERE, upd, watchUpdates, applyUpdate } from './update.js';
 import { mode, useSave, wipeSave, STARTERS, SPECS, ORDER, garageCars, AREAS, EVENTS, KINDS, howTo, save, persist, UP, MAXUP, ups, upCost, paintOf, perf, foePerf, goalsOf, SKILL, rating, daily, today, open } from './career.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings, buzz, manualGas } from './input.js';
 import { app, pad, initPad, pollPad, listen, stopListening, pressed, light as focusOn } from './pad.js'; import { ACTS, binds, assign, unbind, resetBinds, short, long } from './binds.js';
@@ -246,6 +247,7 @@ tap('toLayout', () => { asking = null; layText(); paintKeys(); setState('layout'
 // starting over: says what goes and what stays, and the safe answer is the one that is lit
 tap('toWipe', () => { const n = save.cars.length, s = Object.values(save.stars).reduce((a, b) => a + b, 0), stars = `${s} star${s === 1 ? '' : 's'}`; $('wipeT').textContent = mode.free ? 'Reset Free Play?' : 'Reset your progress?'; $('wipeP').textContent = mode.free ? `Your ${stars}, best results and paint jobs in Free Play will be gone for good.` : `Your ${n === 1 ? 'car' : n + ' cars'}, ${cash(save.money)}, ${stars}, upgrades and best results will be gone for good.`; $('wipeK').textContent = `Settings and controls stay as they are, and so does ${mode.free ? 'your career' : 'Free Play'}.`; setState('wipe'); });
 tap('wipeNo', () => { setState('pause'); if (pad.on) focusOn($('toWipe')); }); tap('wipeYes', async () => { if (state !== 'wipe' || $('boot').className !== 'off') return; wipeSave(); ev = nextEv(); hour = null; buzz([40, 60, 120]); await goMenu(); $('pitch').textContent = mode.free ? 'Free Play starts fresh.' : 'A fresh start. Your first car is waiting.'; });
+tap('update', async () => { label('update', 'Updating'); $('update').disabled = true; persist(); saveSettings(); try { await applyUpdate(); } catch { label('update', 'Try again'); $('update').disabled = false; } });
 tap('opt', () => openPause(true)); $('horn').onpointerdown = honk; $('pauseBtn').onclick = () => state === 'play' && !game.result && openPause(false);
 tap('resume', () => { if (settingsOnly) { setState('menu'); titleT = 1; return; } setState('play'); $('play').classList.toggle('pedals', settings.pedals); $('play').classList.toggle('tilt', settings.tilt); }); tap('again', () => race(ev)); tap('quit', () => (ev.daily || !save.raced ? goMenu() : openCareer()));
 Object.assign(audio.prefs, { sound: settings.sound, music: settings.music }); addEventListener('pointerdown', () => audio.startAudio(), { once: true }); addEventListener('keydown', (e) => { audio.startAudio(); if (e.code === 'Escape' && state === 'play' && !game.result) openPause(false); });
@@ -264,8 +266,13 @@ initPad({
   moved: (e) => { if (e.dataset.c) e.click(); else audio.play('tap'); }, // moving over a car shows it
   press: (e) => { if (e.dataset.c) { if ($('take').disabled) { audio.play('no'); buzz(20); } else { audio.play('tap'); focusOn($('take')); } return true; } if (e.dataset.i !== undefined) { if (EVENTS[e.dataset.i] !== ev) e.click(); else audio.play('tap'); focusOn($('launch')); return true; } if (e.type === 'checkbox') { e.click(); return true; } },
 });
-if (app) { $('ver').textContent = `Version ${new URLSearchParams(location.search).get('v') ?? ''}`; let fresh = ''; addEventListener('updated', (e) => { fresh = e.detail; news(); }); news = () => { $('news').hidden = !fresh || state !== 'menu'; $('news').textContent = `Version ${fresh} is ready. It starts the next time you open the game.`; };
-  $('exit').hidden = false; $('exit').onclick = () => window.close(); audio.startAudio(); }
+// a newer version: a card with a button on the menu, a small sign in a race that folds into an arrow, a line when paused
+$('ver').textContent = `Version ${HERE}`; let freshT = 0;
+news = () => { const u = upd, got = !!u.v, line = u.ready ? `Update ${u.v} ready` : `Update ${u.v} on its way`; $('news').hidden = !got || !!picking; $('fresh').hidden = !got || u.failed; $('ver').textContent = `Version ${HERE}` + (got && !u.failed ? `. ${line}${settingsOnly ? '' : ', on the main menu'}` : ''); if (!got) return;
+  $('newsT').textContent = u.failed ? `Version ${u.v} is out` : u.ready ? `Version ${u.v} is ready` : `Getting version ${u.v}`; $('newsP').textContent = u.failed ? 'It could not be saved here. The game will try again later.' : u.ready ? `${app ? 'The game restarts by itself.' : 'Takes a few seconds.'} Your progress is safe.` : `${Math.round(u.p * 100)}% downloaded`; $('update').hidden = !u.ready; $('fresh').lastElementChild.textContent = line; };
+watchUpdates(() => { if ($('fresh').hidden || upd.ready) freshT = 0; news(); });
+const stepFresh = (dt) => { if (upd.v && game.count <= 0) set('fresh', (freshT += dt) > 9 && game.time > 7, (v) => $('fresh').classList.toggle('small', v)); };
+if (app) { $('exit').hidden = false; $('exit').onclick = () => window.close(); audio.startAudio(); }
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), slowMs = 16, frames = 0; const TP = new THREE.Vector3(), TL = new THREE.Vector3();
@@ -279,7 +286,7 @@ function tick(dt) {
   for (const w of game.me?.u.wheels ?? []) if (w.pop > 0) { w.pop -= dt; w.spin.rotation.x -= dt * 22 * clamp(w.pop * 4, 0, 1); }
   cam.updateMatrixWorld(); const me = game.me; fx.update(dt * game.slow, cam, state === 'play' && me && !game.result ? clamp((me.v - 48) / 60, 0, .5) + (me.nos || me.boost > 0 ? .5 : 0) : 0); sky.material.uniforms.t.value += dt; world.update(game.t, cam.position); garage.update(dt); sky.position.copy(cam.position);
   if (title.visible) { titleT += dt; const D = 15, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), vw = vh * cam.aspect, k = Math.min(vw * .44 / WIDTH, vh * .3 / 64); title.scale.setScalar(k); title.position.set(-vw / 2 + WIDTH * k * .5 + vw * .062, vh * .30, -D); title.rotation.set(.04, .30 + Math.sin(game.t * .5) * .05, 0); title.children.forEach((m, i) => { const u = clamp((titleT - .25 - i * .06) / .7, 0, 1), e = (1 - u) ** 4; m.position.set(m.userData.x + e * 900, Math.sin(game.t * 1.6 - i * .5) * 1.1, e * 200); m.rotation.y = e * 2; m.visible = u > 0 || i === 0; }); }
-  if (state === 'play') { paintHud(); stepCoach(dt); if (game.result && !ended && game.endT > 3) finish(); }
+  if (state === 'play') { paintHud(); stepCoach(dt); stepFresh(dt); if (game.result && !ended && game.endT > 3) finish(); }
   if (state === 'play' && !game.result) { let f = null, n = 0; for (const c of game.cars) { if (c.me || c.ghost || c.out) continue; const k = 1 - Math.hypot(c.x - me.x, c.z - me.z) / 45; if (k > n) { n = k; f = c; } } audio.drive({ type: SPECS[me.id].engine, rpm: me.rpm, load: me.brake ? .1 : .15 + .85 * input.gas, level: me.drift ? me.lv || 0 : 0, jet: me.nos || me.boost > 0 || me.over > 0, slide: me.air ? 0 : me.spinT > 0 ? 1 : me.drift ? .5 + Math.abs(me.slip) : me.brake && me.v > 25 ? .3 : 0, speed: clamp(me.v / 90, 0, 1), nos: me.nos || me.boost > 0, foe: f && { type: SPECS[f.id].engine, rpm: f.rpm, near: n } }); } else audio.drive(null);
 }
 const pace = new Pace(); let cool = 0;
@@ -288,7 +295,7 @@ function frame(t) {
   // drop sharpness, never frame rate, if the phone gets hot. A frame limit under 60 is slow on purpose; one over 60 is a goal if the screen can show it
   if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; cool--; const c = Math.min(devicePixelRatio || 1, 2), gap = 1000 / settings.fps, slow = gap > 17 ? gap * 1.15 : gap < 16 && pace.scr < gap * 1.1 ? gap * 1.3 : 19; if (slowMs > slow && dpr > 1) { dpr = Math.max(1, dpr - .25); cool = 30; resize(); } else if (slowMs < 12 && dpr < c && cool < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
 }
-await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, mode, PAL, EVENTS, SPECS, useSave, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, pace, get dpr() { return dpr; }, songAt: audio.songAt, HOURS }; if (!debug) requestAnimationFrame(frame);
+await goMenu(); if (dbg !== null) window.hl = { game, input, settings, cam, scene, renderer, tick, render: () => renderer.render(scene, cam), setState, race, openCareer, openGarage, goMenu, save, mode, PAL, EVENTS, SPECS, useSave, perf, fx, THREE, get world() { return world; }, get state() { return state; }, finish, pace, get dpr() { return dpr; }, songAt: audio.songAt, HOURS, upd }; if (!debug) requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });

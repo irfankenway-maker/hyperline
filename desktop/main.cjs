@@ -1,6 +1,6 @@
 // A window around the built web game. Everything is inside the file, so it runs with no internet.
 const { app, BrowserWindow, protocol, session, screen } = require('electron');
-const { update } = require('./update.cjs'), { dress } = require('./art.cjs');
+const { update, state, restart } = require('./update.cjs'), { dress } = require('./art.cjs');
 const path = require('node:path'), fs = require('node:fs/promises');
 const ROOT = path.join(__dirname, 'game'), START = `app://hyperline/?v=${app.getVersion()}${process.env.HYPERLINE_DEBUG ? '&debug=live' : ''}`;
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ogg': 'audio/ogg', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
@@ -14,7 +14,8 @@ app.on('second-instance', () => { win?.show(); win?.focus(); });
 app.on('window-all-closed', () => app.quit());
 app.whenReady().then(() => {
   protocol.handle('app', async (req) => {
-    const u = new URL(req.url), f = path.normalize(path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
+    const u = new URL(req.url); if (u.pathname === '/update') return req.method === 'POST' ? new Response('', { status: restart() ? 200 : 409 }) : Response.json(state);
+    const f = path.normalize(path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
     if (!f.startsWith(ROOT + path.sep)) return new Response('', { status: 403 });
     try { return new Response(await fs.readFile(f), { headers: { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream' } }); } catch { return new Response('', { status: 404 }); }
   });
@@ -30,5 +31,6 @@ app.whenReady().then(() => {
   win.webContents.on('render-process-gone', () => win.reload());
   win.loadURL(START); win.focus();
   dress({ pictures: path.join(__dirname, 'art'), word: 'hyperline', data: app.getPath('userData') });   // its own pictures in the Steam library
-  setTimeout(() => update((v) => win && !win.isDestroyed() && win.webContents.executeJavaScript(`dispatchEvent(new CustomEvent('updated', { detail: ${JSON.stringify(v)} }))`)), 4000);
+  const check = () => update((s) => win && !win.isDestroyed() && win.webContents.executeJavaScript(`dispatchEvent(new CustomEvent('update', { detail: ${JSON.stringify(s)} }))`).catch(() => {}));
+  setTimeout(check, 4000); setInterval(check, Number(process.env.HYPERLINE_EVERY) || 20 * 60e3);
 });

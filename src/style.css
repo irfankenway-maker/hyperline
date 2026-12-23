@@ -154,8 +154,10 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 #garage:not([hidden])~#hints,#career:not([hidden])~#hints{right:auto;left:calc(var(--sl) + 16px)}
 .nav #rack{padding:9px 14px 9px 12px;margin:-7px 0 0 -8px;width:calc(min(28vw,240px) + 18px)}
 .nav #coach .r{bottom:calc(var(--sb) + 146px)}#hints span{display:flex;align-items:center}
-#news{position:fixed;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 36px);max-width:300px;padding:8px 16px;background:#11101fe6;border-left:4px solid var(--cyan);border-radius:4px;font-size:16px;text-wrap:balance;pointer-events:none;animation:slideR .6s var(--out) both}
-#ver{position:absolute;left:calc(var(--sl) + 16px);top:calc(var(--st) + 50px);font-size:15px;color:var(--dim)}#ver:empty{display:none}
+#news{position:absolute;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 30px);width:min(270px,34vw);display:grid;gap:3px;justify-items:start;padding:11px 16px 16px;background:#11101fe6;border-left:4px solid var(--cyan);border-radius:4px;animation:slideR .6s var(--out) both}#news[hidden],#update[hidden],#fresh[hidden]{display:none}#newsT{font-size:20px;font-weight:700;line-height:1.15}#newsP{font-size:14px;line-height:1.25;color:var(--dim);text-wrap:balance}#update{margin:9px 0 0 4px;min-height:46px;padding:0 22px;font-size:19px}
+#fresh{position:absolute;left:calc(var(--sl) + 4px);top:calc(var(--st) + 72px);display:flex;align-items:center;height:26px;padding:0 5px;border-radius:4px;background:#11101fb3;color:var(--cyan);font-size:15px;pointer-events:none;animation:slideL .5s var(--out) both}#fresh svg{width:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}#fresh span{overflow:hidden;white-space:nowrap;max-width:210px;padding-left:6px;transition:max-width .5s var(--out),padding .5s var(--out),opacity .3s}#fresh.small{opacity:.75}#fresh.small span{max-width:0;padding-left:0;opacity:0}
+@media (prefers-reduced-motion:reduce){#news,#fresh{animation:none}#fresh span{transition:none}}
+#ver{position:absolute;max-width:min(31vw,290px);line-height:1.25;left:calc(var(--sl) + 16px);top:calc(var(--st) + 50px);font-size:15px;color:var(--dim)}#ver:empty{display:none}
 
 /* arcade: item slot, drift colours, warnings, stunts */
 #brake{border-color:var(--lv,#ff9aa0)}#brake.hot{background:color-mix(in srgb,var(--lv) 55%,#11101f);box-shadow:0 0 26px var(--lv),inset 0 0 18px var(--lv)}#brake.hot span{color:#fff}#brake.air{background:#b85a00e6;border-color:var(--gold);animation:beat .35s ease-in-out infinite alternate}

@@ -37,6 +37,7 @@
   <div id="big"></div>
   <div id="lights"><i></i><i></i><i></i></div>
   <div id="coach"></div>
+  <div id="fresh" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span></span></div>
 </div>
 
 <main id="menu" class="screen">
@@ -44,6 +45,7 @@
   <div class="col"><p id="pitch"></p><button id="go" class="big"><span>Race</span></button>
   <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
   <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt">Free Play</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
+  <div id="news" hidden><p id="newsT" role="status"></p><small id="newsP"></small><button id="update" class="big"><span>Update now</span></button></div>
 </main>
 
 <section id="career" class="screen" hidden aria-labelledby="areaT">
@@ -100,7 +102,7 @@
 </section>
 
 <p id="purse" hidden></p>
-<p id="news" role="status" hidden></p>
+
 <div id="hints" aria-hidden="true"></div>
 <div id="rotate"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v14h10V5z"/></svg><p>Turn your phone sideways to race</p></div>
 <div id="boot"><i></i><i></i><i></i><i></i><p>Warming the tyres</p></div>

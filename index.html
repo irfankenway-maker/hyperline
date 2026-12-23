@@ -80,7 +80,12 @@
     <div class="full" id="fpsRow"><span>Frame limit</span><div id="fps" role="group" aria-label="Frame limit"></div><small id="fpsP"></small></div>
     <button id="toLayout" class="padset full"><span>Control layout</span></button>
   </div>
-  <div class="acts"><button id="resume" class="big"><span>Resume</span></button><div class="row"><button id="again"><span>Restart</span></button><button id="quit"><span>Leave race</span></button></div></div>
+  <div class="acts"><button id="resume" class="big"><span>Resume</span></button><div class="row"><button id="again"><span>Restart</span></button><button id="quit"><span>Leave race</span></button></div><button id="toWipe" class="txt">Reset my progress</button></div>
+</section>
+
+<section id="wipe" class="screen dim" hidden aria-labelledby="wipeT">
+  <div class="card"><h2 id="wipeT"></h2><p id="wipeP"></p><p id="wipeK"></p>
+  <div class="row"><button id="wipeNo" class="big"><span>Keep it</span></button><button id="wipeYes"><span>Reset everything</span></button></div></div>
 </section>
 
 <section id="layout" class="screen dim" hidden aria-labelledby="layT">

@@ -75,6 +75,8 @@ export function useSave(free) {
   mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), { roads: 2 }, read(KEYS[+free]) ?? { roads: 2 }); if (Object.keys(save.best).length && !(read(KEYS[+free])?.roads >= 2)) save.best = {}; save.roads = 2; /* the roads changed in 2.4, so old lap times no longer compare */ save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
   PAL.name = cleanName(save.pal.name).trim() || 'BISCUIT'; PAL.n = Math.min(99, Math.max(0, save.pal.n | 0)); try { free ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch {}
 }
+// start over: only the save being played, never the other one
+export const wipeSave = () => { try { localStorage.removeItem(KEYS[+mode.free]); } catch {} useSave(mode.free); persist(); };
 useSave(new URLSearchParams(location.search).get('free') === '1' || read(FLAG) === 1);
 export const UP = { engine: { name: 'Engine', does: 'More speed and pull' }, tyres: { name: 'Tyres', does: 'More grip in corners' }, nitro: { name: 'Nitro', does: 'Longer, stronger boost' } }, MAXUP = 4;
 export const ups = (id) => Object.assign(mode.free ? { engine: MAXUP, tyres: MAXUP, nitro: MAXUP } : { engine: 0, tyres: 0, nitro: 0 }, save.up[id]);

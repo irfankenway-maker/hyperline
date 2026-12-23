@@ -25,3 +25,5 @@ Where things are: `src/specs.js`, `src/specs2.js` and `src/specs3.js` car shapes
 Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typeface is Kanit (SIL Open Font License).
 
 Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. `node scripts/pace.mjs` checks it on pretend 60 and 120 Hz screens.
+
+Reset my progress: in Settings from the menu, not during a race. It clears only the save being played (career or Free Play). `node scripts/wipe.mjs` checks it.

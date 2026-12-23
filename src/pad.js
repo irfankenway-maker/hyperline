@@ -21,7 +21,7 @@ function find() { let g = null, now = null; for (const p of navigator.getGamepad
 // ---- which button is lit
 const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'part', 'p', 'i', 'a', 'tab'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
 const items = () => [...$(hooks.state()).querySelectorAll('button,input')].filter((e) => !e.disabled && !e.classList.contains('back') && e.offsetParent);
-const FIRST = { menu: ['#go'], career: ['#launch'], garage: ['#rack .on', '#rack button'], pause: ['#resume'], layout: ['#k-gas-0'], end: ['#next'] };
+const FIRST = { menu: ['#go'], career: ['#launch'], garage: ['#rack .on', '#rack button'], pause: ['#resume'], layout: ['#k-gas-0'], wipe: ['#wipeNo'], end: ['#next'] };
 export function light(e) { if (!e) return; mem = key(e); e.focus({ preventScroll: false }); }
 function settle() { // screens redraw themselves, so put the highlight back where it was
   const s = hooks.state(); if (s !== seen) { seen = s; since = performance.now(); mem = ''; } if (s === 'play' || !pad.on) return; const S = $(s), a = document.activeElement; if (a && S.contains(a) && a.offsetParent && !a.disabled && a !== S) return;

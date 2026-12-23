@@ -1,5 +1,5 @@
-# Composes and renders the three techno tracks of the realistic style. Every sound is worked out here; there are no samples.
-# pip install numpy scipy numba, then: python3 tools/techno.py [redline afterglow breaker]
+# Composes and renders the techno tracks of the realistic style. Every sound is worked out here; there are no samples.
+# pip install numpy scipy numba, then: python3 tools/techno.py [afterglow slipstream northbound firstlight]
 import sys, os, json, subprocess, wave
 import numpy as np
 from numba import njit
@@ -127,51 +127,6 @@ class Track:
         wav = os.path.join(os.environ.get('KEEP', '/tmp'), f'{s.name}.wav'); h = wave.open(wav, 'wb'); h.setnchannels(2); h.setsampwidth(2); h.setframerate(SR); h.writeframes((np.clip(x, -1, 1).T * 32767).astype('<i2').tobytes()); h.close(); f = f'{OUT}/{s.name}.ogg'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libopus', '-b:a', '88k', f], check=True); print(json.dumps(dict(id=s.name, title=title, seconds=round(s.n / SR, 2), drop=round(drop * 4 * s.b, 3), kb=os.path.getsize(f) // 1024)), flush=True)
 
-def redline():
-    # Hard and hypnotic, 136 beats a minute, F minor. A 303-style line that never stops opening up.
-    s = Track('redline', 136, 112, 3); F = 41; _ = None
-    A = [(F, 1, 0), (F, 0, 0), (F + 12, 0, 1), (F, 0, 0), (F + 3, 1, 1), (F, 0, 0), (_, 0, 0), (F + 10, 0, 1), (F, 1, 0), (F, 0, 1), (F + 7, 0, 0), (F, 0, 0), (F + 13, 1, 1), (F + 12, 0, 0), (_, 0, 0), (F + 10, 0, 0)]
-    Z = [(F, 1, 1), (F + 12, 0, 0), (F, 0, 0), (F + 15, 1, 1), (F + 12, 0, 0), (_, 0, 0), (F, 0, 1), (F + 1, 0, 0), (F, 1, 0), (F + 12, 0, 1), (F + 10, 0, 0), (F, 0, 0), (F + 7, 1, 1), (F + 8, 0, 1), (F + 7, 0, 0), (F + 3, 0, 0)]
-    # sections by bar: 0 intro, 16 drop, 48 break, 64 build, 72 second drop, 104 out
-    for bar in range(112):
-        q = bar * 4; d1, d2 = 16 <= bar < 48, 72 <= bar < 104; brk, bld = 48 <= bar < 64, 64 <= bar < 72; full = d1 or d2; out = bar >= 104; last = bar % 8 == 7; i8 = bar % 16
-        if not brk and not (bar >= 68 and bld) and not (bar in (15,)): 
-            for b in range(4):
-                if not (last and full and b == 3 and bar % 16 == 15): s.kick(q + b)
-        if bar == 15: s.kick(q); s.kick(q + 1)
-        for b in range(4):
-            if (full or out or bar >= 8) and not brk: s.hat(q + b + .5, 1.15, .11)
-            if full or bar >= 12 and bar < 16 or bld:
-                for z, v in ((0, .35), (.25, .8), (.5, .25), (.75, .62)): s.hat(q + b + z, v * (.8 if bld else 1), .022, -.3 if z == .25 else .3)
-            if d2 or (d1 and bar >= 32): s.ride(q + b, .95); s.ride(q + b + .5, .55)
-        if full or (out and bar < 108): s.clap(q + 1); s.clap(q + 3)
-        if full or out or bar < 16:
-            for b, f, v in ((.75, 640, .8), (2.25, 910, .6), (3.5, 640, .5)) if bar % 2 else ((1.75, 910, .7), (3.25, 1280, .5)): s.tick(q + b, f, v, .45 if f > 700 else -.45)
-        if full:
-            for b in range(4): s.sub(q + b + .5, F - 12 + (3 if bar % 8 == 7 and b > 1 else 0), .42, .8, 300, .2)
-        # the line
-        u = bar - 8 if bar < 16 else i8 if full else bar - 48 if brk else 0; seq = A if bar % 4 != 3 else Z
-        if 8 <= bar < 16: s.acid(q, seq, (170 + 34 * u, 205 + 34 * u), 1.3, .75)
-        if d1: c = 330 + 62 * (bar - 16) if bar < 32 else 900 + 70 * (bar - 32); s.acid(q, seq, (c, c + 60), 2.2, 1.12)
-        if brk: c = 200 + 45 * u; s.acid(q, A if bar % 2 else Z, (c, c + 45), 1.5, .72)
-        if bld: c = 950 + 260 * (bar - 64); s.acid(q, Z, (c, c + 260), 1.6, .95)
-        if d2: c = 700 + 520 * abs(np.sin((bar - 72) / 32 * np.pi * 2.5)) + 14 * (bar - 72); s.acid(q, seq if bar % 8 < 4 else [(n + 12 if n and i % 4 == 2 else n, a, l) for i, (n, a, l) in enumerate(Z)], (c, c + 90), 2.5, 1.12)
-        if out: c = 900 - 90 * (bar - 104); s.acid(q, A, (c, c - 90), 1.4, .8)
-        # chord hits thrown into the delay
-        ch = [F + 12, F + 19, F + 22, F + 27] if bar % 8 < 6 else [F + 13, F + 20, F + 24, F + 27]
-        if (d1 and bar >= 24) or d2: [s.stab(q + b, ch, .3, .9, 1700 + 90 * i8) for b in ((.75, 2.5) if bar % 2 else (1.5,))]
-        if brk: s.stab(q, ch, 1.2, .9, 900 + 160 * u, .7, .6, 3.2); (bar % 4 == 0) and s.pad(q, [F + 12, F + 19, F + 24, F + 27] if bar % 8 == 0 else [F + 8, F + 15, F + 24, F + 27], 16, 1.0, 260 + 50 * u, 700 + 130 * u, 1.6)
-        if d2 and bar >= 88: # the siren that answers itself
-            for b, n, l in ((0, F + 36, .75), (.75, F + 39, .75), (1.5, F + 36, .5), (2.5, F + 34, .5), (3, F + 31, 1)) if bar % 4 < 2 else ((0, F + 37, 1.5), (1.5, F + 36, 1), (3, F + 34, 1)): s.lead(q + b, n, l * .92, .62, n - 5, 3200)
-        if full and last: [s.tom(q + 3 + z * .25, 150 - 18 * z, .7) for z in range(4)]
-        if bld and bar < 68: [s.snare(q + b, .5 + .1 * (bar - 64)) for b in (0, 1, 2, 3)]
-        if 68 <= bar < 71: [s.snare(q + b * .5, .6 + .02 * b) for b in range(8)]
-        if bar == 71: [s.snare(q + b * .25, .55 + .03 * b) for b in range(12)]
-    for b in (16, 32, 72, 88): s.crash(b * 4); s.boom(b * 4, .8)
-    for b in (48, 104): s.crash(b * 4, .8); s.boom(b * 4, .9)
-    for b, l in ((12, 16), (28, 16), (44, 16), (60, 48), (84, 16), (108, 16)): s.rise(b * 4, l)
-    s.siren(64 * 4, 31, F + 12, F + 36); [s.reverse(b * 4 - 4, 4) for b in (16, 32, 48, 72, 88)]; s.done(16, 1., 'Redline Logic', (.38, .52, 1.6, 1.))
-
 def afterglow():
     # Melodic and wide, 126 beats a minute, A minor. A rolling bass, a long tune and a big sky.
     s = Track('afterglow', 126, 104, 8); CH = [(33, [57, 60, 64, 71]), (29, [53, 57, 64, 67]), (26, [50, 57, 60, 65]), (28, [52, 59, 62, 67])]; ARP = [0, 2, 3, 1, 2, 4, 3, 5, 0, 3, 2, 4, 1, 5, 3, 2]
@@ -210,45 +165,60 @@ def afterglow():
     for b, l in ((12, 16), (36, 16), (52, 48), (76, 16), (92, 16)): s.rise(b * 4, l)
     [s.reverse(b * 4 - 4, 4) for b in (16, 24, 40, 64, 80, 96)]; s.done(16, .45, 'Afterglow', (.40, .54, 1.5, 1.05))
 
-def breaker():
-    # Broken beats and a growling bass, 138 beats a minute, D minor. The second half straightens out and runs.
-    s = Track('breaker', 138, 112, 21); D = 26; K1, K2 = (0, 1.75, 2.5), (0, .75, 2.5, 3.25); RIFF = [(0, D, 1.5, 2), (1.5, D, .5, 4), (2, D + 3, 1, 2), (3, D + 1, 1, 4)], [(0, D, 1.5, 2), (1.5, D + 12, .5, 4), (2, D - 2, 1.25, 3), (3.25, D + 5, .75, 4)]
-    HOOK = [[(0, 62), (.75, 65), (1.5, 69), (2.25, 68), (3, 65)], [(0, 62), (.75, 65), (1.5, 72), (2.5, 69), (3.25, 67)], [(0, 62), (.75, 65), (1.5, 69), (2.25, 74), (3, 72)], [(0, 70), (.75, 69), (1.5, 65), (2.5, 62), (3.25, 60)]]
-    # 0 intro, 16 drop, 48 break, 64 build, 72 four to the floor, 104 out
-    for bar in range(112):
-        q = bar * 4; d1, d2 = 16 <= bar < 48, 72 <= bar < 104; brk, bld = 48 <= bar < 64, 64 <= bar < 72; full = d1 or d2; out = bar >= 104; last = bar % 8 == 7; odd = bar % 2
-        if d1 or out or 4 <= bar < 15: 
-            for b in (K2 if odd else K1): s.kick(q + b, 1 if b in (0, 2.5) else .8, 2.8)
-            if bar >= 8: s.snare(q + 1, 1.05); s.snare(q + 3, 1.05); s.clap(q + 1, .55); s.clap(q + 3, .55); s.snare(q + 3.75, .32) if odd else s.snare(q + 2.25, .26)
-        if d2:
-            for b in range(4): s.kick(q + b, 1, 2.8) if not (last and b == 3) else None
-            s.snare(q + 1, .9); s.snare(q + 3, .9); s.clap(q + 1, .6); s.clap(q + 3, .6); (bar >= 88) and s.snare(q + 3.75, .35)
-        if full or out or bar >= 8 and bar < 16 or bld:
-            for z in range(16): sw = .03 if z % 2 else 0; s.hat(q + z * .25 + sw, (.95, .45, .7, .55)[z % 4] * (.7 if bld else 1), .030 if z % 4 != 2 else .06, .35 * np.sin(z * 2.4))
-            if full: s.hat(q + (3.5 if odd else 1.5), 1.1, .17)
-        if d2: [s.ride(q + b * .5, .9 if b % 2 else .5) for b in range(8)]
-        if full or bar < 16 or out: [s.tick(q + b, f, v, p) for b, f, v, p in ((.5, 1460, .5, .6), (1.25, 980, .65, -.6), (2.75, 1460, .45, .3), (3.5, 720, .6, -.2))[:: 1 if odd else 2]]
-        # the growl
-        if full:
-            hi = 1 + .45 * ((bar % 16) / 16) + (.35 if d2 else 0)
-            for b, n, l, r in RIFF[odd]: s.reese(q + b, n + (3 if (bar // 8) % 4 == 3 else 0), l * .94, 1, 260, 900 * hi, r)
-        if bar < 16 and bar >= 8 or out: s.reese(q, D, 3.9, .7, 160, 260 + 40 * (bar % 8), 1)
-        ch = [[62, 65, 69, 72], [58, 62, 65, 69], [55, 58, 62, 69], [57, 62, 65, 69]][(bar // 2) % 4]
-        if full: [s.stab(q + b, ch, .22, 1.0, 2400 + 70 * (bar % 16), .3, .5, 12) for b in ((.75, 1.5, 3.25) if odd else (.75, 2.25))]
-        if brk or bld or bar < 8: (bar % 2 == 0) and s.pad(q, [ch[0] - 12] + ch, 8, 1.2 if not bar < 8 else .8, 350 + 60 * (bar % 24), 900 + 90 * (bar % 24), 1.4, .6)
-        hk = HOOK[bar % 4]
-        if brk or bld or bar < 16: [s.pluck(q + b, n + 12, .8 + .02 * (bar % 24), 600 + (90 * (bar - 48) if brk or bld else 60 * bar), .3 * (-1) ** i, 7, .5, .6) for i, (b, n) in enumerate(hk)]
-        if d1 and bar < 32: [s.pluck(q + b, n + 12, .85, 1500 + 60 * (bar - 16), .35 * (-1) ** i, 9, .35, .6) for i, (b, n) in enumerate(hk)]
-        if (d1 and bar >= 32) or d2: [s.lead(q + b, n + 12, .55 if b != 3 else .9, .72 if d1 else .85, n + 10, 3600, .25, .35) for b, n in hk]
-        if d2 and bar >= 88: [s.pluck(q + z * .25, (ch * 2)[(z * 3) % 7] + 12 + 12 * (z % 5 == 4), .6, 2800, .5 * np.sin(z * 2.1), 15) for z in range(16)]
-        if bld and bar < 68: [s.snare(q + b, .45 + .1 * (bar - 64)) for b in (0, 1, 2, 3)]
-        if 68 <= bar < 71: [s.snare(q + b * .5, .55 + .03 * b) for b in range(8)]
-        if bar == 71: [s.snare(q + b * .25, .5 + .03 * b) for b in range(12)]
-        if d1 and last: [s.snare(q + 3 + z * .25, .5 + .12 * z) for z in range(4)]
-    for b in (16, 32, 72, 88): s.crash(b * 4); s.boom(b * 4, .8)
-    for b in (48, 104): s.crash(b * 4, .8); s.boom(b * 4)
-    for b, l in ((12, 16), (28, 16), (44, 16), (60, 48), (84, 16)): s.rise(b * 4, l)
-    s.siren(66 * 4, 23, 50, 74, .8); [s.reverse(b * 4 - 4, 4) for b in (16, 32, 48, 72, 88, 104)]; s.done(16, 0, 'Breaker', (.38, .5, 2.0, 1.))
+def sister(name, title, bpm, seed, at, CH, ARP, TUNE, bass, clicks, col=1., second=0, rideat=16, mix=(.40, .54, 1.5, 1.05)):
+    # A track in the manner of Afterglow. at: bars where the drop, the break, the build, the second drop, the way out and the end begin
+    D1, BR, BL, D2, OU, END = at; s = Track(name, bpm, END, seed)
+    for bar in range(END):
+        q = bar * 4; d1, d2 = D1 <= bar < BR, D2 <= bar < OU; brk, bld = BR <= bar < BL, BL <= bar < D2; full = d1 or d2; out = bar >= OU; root, ch = CH[(bar // 2) % 4]; last = bar % 8 == 7; tones = sorted(ch + [n + 12 for n in ch]); tune = TUNE[bar % 8]; near = (bar - BR) / (BL - BR)
+        if (full or out or bar < D1 - 1 or (bld and bar < D2 - 2)) and not brk:
+            for b in range(4):
+                if not (last and full and b == 3): s.kick(q + b, .85 if bld else 1, 2.0)
+        for b in range(4):
+            if full or out or D1 - 8 <= bar < D1: s.hat(q + b + .5, 1.0, .13)
+            if full or bld or D1 - 4 <= bar < D1:
+                for z, v in ((.25, .55), (.5, .2), (.75, .75)): s.hat(q + b + z, v, .028, -.35 if z == .25 else .35)
+            if d2 and bar >= D2 + rideat: s.ride(q + b + .5, .9); s.ride(q + b, .5)
+        if full: s.clap(q + 1, .95); s.clap(q + 3, .95); [s.tick(q + b, f, v, p) for b, f, v, p in clicks[bar % 2]]
+        if full or out or D1 - 8 <= bar < D1 - 1:
+            for z, up, l, v in bass[bar % len(bass)]: s.sub(q + z * .25, root + up, l, v * (.8 if bar < D1 else 1), 330 + 22 * (bar % 8) + (160 if d2 else 0), .35)
+        lvl = .5 + .03 * bar if bar < D1 else .95 if full else .8 if brk or bld else .7; fc = col * (420 + 95 * bar if bar < D1 else 1500 + 120 * ((bar - D1) % 24) if d1 else 1900 + 90 * ((bar - D2) % 32) if d2 else 500 + 1100 * near if brk else 1500 + 420 * (bar - BL) if bld else 2200 - 200 * (bar - OU))
+        for z, k in enumerate(ARP[bar % len(ARP)]):
+            if k is not None: s.pluck(q + z * .25, tones[k % len(tones)] + 12, lvl * (1.1 if z % 4 == 0 else .8), fc, .6 * np.sin(z * 1.9 + bar), 14 if full else 10)
+        if bar % 2 == 0 and (full or brk or bld or bar < D1): s.pad(q, ch if not d2 else [root + 12] + ch, 8, .75 if d1 else .95 if d2 else 1.25 if brk or bld else .5, 700 if full else 420 + 40 * (bar % 16), 1500 if full else 800 + 90 * (bar % 16), .25 if full else 1.2)
+        if brk: [s.lead(q + b, n, l * .96, .55 + .3 * near, None, 900 + 2300 * near, .7, .5) for b, n, l in tune]
+        if d1 and bar >= D1 + 8: [s.pluck(q + b, n + 12, .9, 2600, 0, 6, .5, .6) for b, n, l in tune]; (bar >= D1 + 16) and [s.lead(q + b, n, l * .94, .5, None, 2600, .5, .4) for b, n, l in tune]
+        if d2: [s.lead(q + b, n, l * .96, .92, n - 2, 4600, .42, .35) for b, n, l in tune]
+        if d2 and bar >= D2 + 16: [s.lead(q + b, n + 12 if not second else min((m for m in tones + [t + 12 for t in tones] if m < n - 2), key=lambda m: n - m), l * .9, .34 if not second else .55, None, 5200, .5, .4) for b, n, l in tune]   # an octave above, or the next chord note below
+        if bld:
+            if bar < D2 - 4: [s.snare(q + b, .4 + .08 * (bar - BL)) for b in (1, 3)]
+            elif bar < D2 - 1: [s.snare(q + b * .5, .45 + .03 * b) for b in range(8)]
+            else: [s.snare(q + b * .25, .5 + .03 * b) for b in range(12)]
+        if full and last: [s.tom(q + 3 + z * .25, 175 - 20 * z, .6) for z in range(4)]
+    for b in (D1, D2): s.crash(b * 4, 1.1); s.boom(b * 4)
+    for b in [*range(D1 + 8, BR + 1, 8), *range(D2 + 8, OU + 1, 8)]: s.crash(b * 4, .75)
+    for b, l in ((D1 - 4, 16), (BR - 4, 16), (D2 - 12, 48), (D2 + 12, 16), (OU - 4, 16)): s.rise(b * 4, l)
+    [s.reverse(b * 4 - 4, 4) for b in (D1, D1 + 8, BR, D2, D2 + 16, OU)]; s.done(D1, .45, title, mix)
+
+roll = lambda ups: [(z, ups.get(z, 0), .22, .95 if z % 4 == 2 else .78) for z in range(16) if z % 4]
+def slipstream():
+    # 128 beats a minute, E minor. The tune leans forward in threes over a rolling bass.
+    sister('slipstream', 'Slipstream', 128, 31, (16, 48, 64, 72, 104, 112), [(28, [55, 59, 62, 66]), (36, [55, 60, 64, 71]), (31, [55, 59, 62, 69]), (26, [54, 57, 62, 64])],
+        [[0, 3, 5, 2, 3, 6, 5, None, 0, 3, 5, 2, 6, 5, 3, 2], [0, 3, 5, 2, 3, 6, 5, None, 7, 6, 5, 3, 6, 5, 3, 2]],
+        [[(0, 71, .75), (.75, 74, .75), (1.5, 76, 1.5), (3, 78, 1)], [(0, 79, 1.5), (1.5, 78, .5), (2, 74, 2)], [(0, 76, .75), (.75, 79, .75), (1.5, 83, 1.5), (3, 79, 1)], [(0, 78, 1.5), (1.5, 76, .5), (2, 79, 2)], [(0, 74, .75), (.75, 79, .75), (1.5, 78, 1.5), (3, 74, 1)], [(0, 71, 1.5), (1.5, 74, .5), (2, 76, 2)], [(0, 78, 1.5), (1.5, 76, .5), (2, 74, 1), (3, 69, 1)], [(0, 71, 2), (2, 74, 1), (3, 78, 1)]],
+        [roll({3: 12, 11: 12}), roll({6: 12, 14: 12, 15: 7})], [[(.75, 980, .5, .5), (2.25, 1320, .45, -.5)], [(1.5, 1320, .5, -.4), (3.25, 980, .45, .4)]], .95)
+def northbound():
+    # 124 beats a minute, F sharp minor. The slow one: long notes, a bass that answers the kick, and a lower voice joining in.
+    deep = [(2, 0, .42, .98), (6, 0, .42, .98), (10, 0, .42, .98), (14, 0, .30, .98)]
+    sister('northbound', 'Northbound', 124, 47, (16, 40, 48, 56, 88, 96), [(26, [54, 57, 61, 64]), (28, [56, 59, 64, 66]), (30, [57, 61, 64, 68]), (33, [57, 61, 64, 71])],
+        [[0, None, 4, 2, None, 5, 3, None, 6, 4, None, 5, 2, None, 3, 1], [0, None, 4, 2, None, 5, 3, None, 7, 5, None, 6, 4, 3, 2, 1]],
+        [[(0, 73, 3), (3, 74, 1)], [(0, 73, 1), (1, 69, 2), (3, 71, 1)], [(0, 76, 3), (3, 74, 1)], [(0, 71, 2), (2, 68, 1), (3, 71, 1)], [(0, 73, 2), (2, 78, 2)], [(0, 76, 1), (1, 73, 2), (3, 71, 1)], [(0, 73, 2.5), (2.5, 71, .5), (3, 69, 1)], [(0, 71, 2), (2, 73, 1), (3, 76, 1)]],
+        [deep + [(7, 12, .2, .7)], deep + [(3, 0, .2, .7), (15, 12, .2, .75)]], [[(1.75, 860, .5, .5)], [(.75, 1240, .45, -.5), (2.75, 860, .5, .4)]], 1.1, 1, 8)
+def firstlight():
+    # 130 beats a minute, D minor. The bright one: a quick skipping tune over running sixteenths.
+    sister('firstlight', 'First Light', 130, 59, (16, 40, 56, 64, 104, 112), [(26, [53, 57, 60, 64]), (33, [52, 55, 60, 64]), (34, [50, 53, 57, 65]), (31, [53, 58, 62, 69])],
+        [[0, 2, 4, 6, 1, 3, 5, 7, 2, 4, 6, 3, 5, 4, 2, 1]],
+        [[(0, 81, .5), (.5, 77, .5), (1, 74, 1), (2, 76, .5), (2.5, 77, 1.5)], [(0, 76, .5), (.5, 74, .5), (1, 69, 2), (3, 72, 1)], [(0, 76, .5), (.5, 72, .5), (1, 69, 1), (2, 72, .5), (2.5, 76, 1.5)], [(0, 79, 1.5), (1.5, 76, .5), (2, 72, 2)], [(0, 77, .5), (.5, 74, .5), (1, 70, 1), (2, 72, .5), (2.5, 74, 1.5)], [(0, 77, 1.5), (1.5, 81, .5), (2, 77, 2)], [(0, 79, 1), (1, 77, 1), (2, 74, 1), (3, 70, 1)], [(0, 72, 1.5), (1.5, 74, .5), (2, 76, 2)]],
+        [roll({7: 12, 14: 12}), roll({2: 12, 10: 12, 13: 12})], [[(.5, 1480, .4, .5), (1.75, 1040, .5, -.4), (3.5, 1480, .4, .3)], [(.75, 1040, .5, -.5), (2.5, 1480, .4, .5)]], 1.05, 1)
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['redline', 'afterglow', 'breaker']: globals()[n]()
+    for n in sys.argv[1:] or ['afterglow', 'slipstream', 'northbound', 'firstlight']: globals()[n]()

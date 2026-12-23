@@ -6,7 +6,7 @@ Street racing for the phone browser and the Steam Deck. Twenty-four real cars, a
 - `npm test` (with the preview running) drives every event with an autopilot and checks touch controls, saving and offline use.
 - `node scripts/shots.mjs` takes pictures of every screen; `node scripts/icons.mjs` renders the icons.
 - `node scripts/arcade.mjs` pictures every item and effect, `scripts/look.mjs` looks round a place, `scripts/hours.mjs` pictures a place at each time of day, `scripts/crash.mjs` measures how long cars stay caught on each other, `scripts/lab.mjs` shows a car, `scripts/sounds.mjs` measures the sounds (these need `npm run dev`; set `URL`). `scripts/signs.mjs` draws the Japanese signs, set in Noto Sans JP (SIL Open Font License).
-- `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. That song belongs to the Arcade style. The three techno tracks of the Realistic style, `redline.ogg`, `afterglow.ogg` and `breaker.ogg`, come from `python3 tools/techno.py` (needs numpy, scipy and numba too). Engine and effect sounds are synthesised in `src/audio.js`.
+- `python3 tools/music.py` writes the menu and winning music (needs numpy and ffmpeg). The race song, `public/audio/race.ogg`, was made with Suno. That song belongs to the Arcade style. The four techno tracks of the Realistic style, `afterglow.ogg`, `slipstream.ogg`, `northbound.ogg` and `firstlight.ogg`, take turns and come from `python3 tools/techno.py` (needs numpy, scipy and numba too). Engine and effect sounds are synthesised in `src/audio.js`.
 
 ## The two styles
 

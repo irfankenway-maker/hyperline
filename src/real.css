@@ -88,7 +88,7 @@
 
 /* rows both styles share */
 #styleRow,#songRow{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 18px;font-size:17px;margin-bottom:6px}#styleRow[hidden],#songRow[hidden]{display:none}#styleP,#songP{grid-column:2;font-size:14px;color:var(--dim);line-height:1.2}
-#styles,#songs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}#songs{grid-template-columns:.7fr repeat(3,1fr)}#styles button,#songs button{position:relative;isolation:isolate;min-height:40px;padding:0 4px;font-size:16px;line-height:1.05}#styles button::before,#songs button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:#2b2848;border-radius:4px;transition:background .18s}#styles .on span,#songs .on span{color:var(--ink)}#styles .on::before,#songs .on::before{background:var(--gold)}
+#styles,#songs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}#songs{grid-template-columns:repeat(6,1fr)}#songs button{grid-column:span 2}#songs button:nth-child(n+4){grid-column:span 3}#styles button,#songs button{position:relative;isolation:isolate;min-height:40px;padding:0 4px;font-size:16px;line-height:1.05}#styles button::before,#songs button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:#2b2848;border-radius:4px;transition:background .18s}#styles .on span,#songs .on span{color:var(--ink)}#styles .on::before,#songs .on::before{background:var(--gold)}
 .nav #styleRow,.nav #songRow{padding:0 10px;margin:0 -10px 6px}
 @media (min-height:560px){.real #tach{width:230px;height:138px}.real .nav #tach{width:250px;height:150px}.real body{font-size:16px}}
 @media (max-height:379px){.real #list button{height:42px}}

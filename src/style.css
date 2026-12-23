@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 #rank{position:absolute;left:calc(var(--sl) + 4px);top:calc(var(--st) - 12px);display:flex;align-items:baseline;pointer-events:none;text-shadow:0 3px 0 #11101f,0 0 14px #11101f99}
 #pos{font-size:66px;font-weight:800;line-height:1.05;display:inline-block}#of{font-size:26px;font-weight:700;margin-left:3px}
 .solo #rank{display:none}.solo #info{left:calc(var(--sl) + 4px)}
-#info{position:absolute;left:calc(var(--sl) + 96px);top:calc(var(--st) - 1px);display:grid;font-size:18px;line-height:1.18;pointer-events:none;text-shadow:0 1px 0 #11101f,0 0 8px #11101f;font-variant-numeric:tabular-nums}#time{font-size:22px;font-weight:700}#gap{color:var(--gold)}
+#info{position:absolute;left:calc(var(--sl) + 132px);top:calc(var(--st) - 1px);display:grid;font-size:18px;line-height:1.18;pointer-events:none;text-shadow:0 1px 0 #11101f,0 0 8px #11101f;font-variant-numeric:tabular-nums}#time{font-size:22px;font-weight:700}#gap{color:var(--gold)}
 #say{position:absolute;left:50%;top:25%;pointer-events:none;font-size:24px;font-weight:700;white-space:nowrap}
 #say b{position:absolute;transform:translateX(-50%);padding:1px 18px;animation:say 1.35s var(--out) both;font-weight:800;text-shadow:0 2px 0 #11101f,0 0 12px #11101faa}
 #say .cy{color:var(--cyan)}#say .go{color:var(--gold)}#say .bad{color:#ff7f86}

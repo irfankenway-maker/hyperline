@@ -16,7 +16,7 @@ const r = await p.evaluate(async () => {
   await run('you between a car and the wall', (put, me, f) => { put(me, 20, 7.8, 40); put(f[0], 20, 5.6, 40); away(put, f, 1); }, () => {});
   await run('boxed in by three', (put, me, f) => { put(me, 20, 0, 34); put(f[0], 25.5, 0, 30); put(f[1], 20, 2.3, 32); put(f[2], 20, -2.3, 32); for (const k of [0, 1, 2]) slow(f[k], 30); away(put, f, 3); }, () => {});
   await run('pushed from behind', (put, me, f) => { put(me, 40, 0, 18); put(f[0], 25, 0, 45); away(put, f, 1); }, () => { I.gas = false; });
-  await run('you standing still in the way', (put, me, f) => { put(me, 60, 0, 0); f.forEach((c, i) => put(c, 45 - i * 8, (i % 2 ? 1 : -1) * .8, 20)); }, (me) => { me.v = 0; }, 8); const T = hl.world.track; out['   ...rivals past you'] = g.cars.filter((c) => c.ai && c.prog > 70).length + ' of 5';
+  await run('you standing still in the way', (put, me, f) => { put(me, 60, 0, 0); f.forEach((c, i) => put(c, 45 - i * 8, (i % 2 ? 1 : -1) * .8, 20)); }, (me) => { me.v = 0; }, 8); const T = hl.world.track; out['   ...rivals past you'] = g.cars.filter((c) => c.ai && c.prog > 70).length + ' of 9';
   // whole races driven badly: never braking for others, always aiming at the nearest one
   for (const id of ['c1', 't1', 'h1']) { let seed = 7; await run(`rammer, a minute in ${id}`, () => {}, (me, f, i, T) => { bot({ drift: false, arcade: false }); let m = 1e9, o = null; for (const c of f) { const d = c.prog - me.prog; if (d > -3 && d < 25 && Math.abs(d) < m) { m = Math.abs(d); o = c; } } if (o) { I.x = Math.max(-1, Math.min(1, I.x + (o.lat - me.lat) * .25)); I.brake = false; } }, 60, id); }
   return out; });

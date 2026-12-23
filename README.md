@@ -27,3 +27,5 @@ Cars and badges are drawn in code from published dimensions, and by eye. The nam
 Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. `node scripts/pace.mjs` checks it on pretend 60 and 120 Hz screens.
 
 Reset my progress: in Settings from the menu, not during a race. It clears only the save being played (career or Free Play). `node scripts/wipe.mjs` checks it.
+
+Every event has ten cars (`FIELD` in `src/game.js`); far-off rivals use simple wheels so the bigger field stays cheap to draw.

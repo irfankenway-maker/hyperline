@@ -60,8 +60,8 @@ export const EVENTS = [
 ];
 // The first event of the first place and of every place in Japan is open from the start; each win opens the next.
 export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;
-export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Duel', time: 'Time trial', drift: 'Drift trial' };
-export const howTo = (e) => ({ race: `${e.laps} laps against five others. Finish in the top three to move on.`, knock: 'Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, one rival. Cross the line first.`, time: 'One lap alone. Chase the ghost, it runs the gold time.', drift: 'One lap. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
+export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Rival race', time: 'Time trial', drift: 'Drift trial' };
+export const howTo = (e) => ({ race: `${e.laps} laps against nine others. Finish in the top three to move on.`, knock: 'Ten cars. Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, ten cars. Beat ${AREAS[e.area].rival.name}.`, time: 'One lap with nine cars on your tail. Chase the ghost, it runs the gold time.', drift: 'One lap, ten cars, and only style counts. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
 export const DRIVERS = ['Mika', 'Jonas', 'Aisha', 'Dario', 'Priya', 'Tomas', 'Yuki', 'Nadia', 'Marcus', 'Wei'];
 
 // Biscuit lives in Free Play only; the career garage has the real cars.

@@ -19,7 +19,11 @@ export class Pace {
   look() { this.try = this.may ? TRY : 0; this.gaps = []; }
   // With the row of waiting pictures full, the browser's refreshes come as slowly as the screen takes pictures, and the row would stay full: some 50 ms of delay for good. So where a limiter may be, a beat slower than
   // the quickest one ever heard is only believed after pictures were left out for it.
-  beat(q) { this.dull = q > SLOWEST * 1.01; this.tick = Math.min(q, SLOWEST); this.best = Math.min(this.best, this.tick); if (this.seek && this.tick > Math.min(12, this.best * 1.15)) this.spill = 4; }
+  beat(q) { const was = this.tick; this.dull = q > SLOWEST * 1.01; this.tick = Math.min(q, SLOWEST); this.best = Math.min(this.best, this.tick); if (this.row && this.tick > Math.min(12, this.best * 1.15)) this.spill = 4; else if (this.row && this.tick < was * 0.9 && this.real < 990 / this.tick) this.spill = 3; }
+  // Whether pictures can wait in a row at all: not where the screen is known to keep up with the browser and has no lower limit.
+  get row() { return this.seek && !(this.panel > 970 / this.best && !this.may); }
+  // Every how many of the screen's refreshes. 60 on an 80 Hz screen that the browser takes for 90: every second one can't be hit from here, so every one.
+  every(limit) { const r = this.real, n = evenly(r, limit); if (n < 2 || !this.tick || r > 970 / this.tick) return n; const k = (n * 1000) / this.tick / r; return Math.abs(k - Math.round(k)) > 0.06 && r / limit < 1.9 ? 1 : n; }
   // How many pictures a second there are places for.
   get real() { const b = this.tick ? 1000 / this.tick : 0, r = Math.min(this.panel || 1e3, this.cap || 1e3); return r < b * 0.97 || (this.dull && r < 1e3) ? r : b; }
   // The refreshes of the last moment: their usual gap, and how many really arrive.
@@ -40,13 +44,13 @@ export class Pace {
       if (this.try === 0) {
         const got = this.heard()[1], was = this.cap; this.rate = got; this.cap = this.outside(this.half, got, at(this.loads.sort((a, b) => a - b), 0.6), chip); if (!this.cap && was && !this.panel && got < was * 1.03) { this.cap = was; this.calm = 6e3; } /* fewer than the limiter lets through: only busy, it can still be there */ const sure = this.cap && (this.panel || this.cap === was);
         if (sure) this.calm = Math.min(this.calm * 2, 240e3); this.again = this.panel ? (this.cap || ++this.tries > 6 ? 1e12 : t + 2500 * this.tries) : this.cap || got < 930 / this.tick ? t + this.calm : 1e12;
-        if (this.cap || (this.real < 990 / this.tick && got < 930 / this.tick)) { this.spill = 3; this.dry = t; } this.next = t; this.turn = Math.max(evenly(this.real, limit) / this.real, (this.dull ? 1 : 0.8) / (got || 60));
+        if (this.cap || (this.real < 990 / this.tick && got < 930 / this.tick)) { this.spill = 3; this.dry = t; } this.next = t; this.turn = Math.max(this.every(limit) / this.real, (this.dull ? 1 : 0.8) / (got || 60));
       }
       return yes();
     }
-    const ms = this.tick, real = this.real, own = Math.abs((real * ms) / 1000 - 1) < 0.03; this.n = evenly(real, limit);
-    if (this.spill) this.gaps = []; if (this.gaps.length >= (this.vain ? 24 : N)) { const [q, got, wide] = this.heard(); this.rate = got; if ((q < ms * 0.9 && got > 1080 / ms) || (this.dull && q < SLOWEST) || (q > ms * 1.15 && !this.dull && (this.n > 1 || !own || (chip && wide < 1.15 && Math.max(busy, chip) < ms * 0.9)))) { if (q > ms && this.seek && this.vain < 3) { this.vain++; this.spill = 4; } else { this.vain = 0; this.beat(q); return yes(); } } else if (q < ms * 1.1) this.vain = 0; }
-    if (t > this.again && (this.cap || this.n > 1 || this.panel)) { this.look(); this.again = 1e12; return yes(); } // was it really a limiter, or only a busy moment?
+    const ms = this.tick, real = this.real, own = Math.abs((real * ms) / 1000 - 1) < 0.03; this.n = this.every(limit);
+    if (this.spill) this.gaps = []; if (this.gaps.length >= (this.vain ? 24 : N)) { const [q, got, wide] = this.heard(); this.rate = got; if ((q < ms * 0.9 && got > 1080 / ms) || (this.dull && q < SLOWEST) || (q > ms * 1.15 && !this.dull && (this.n > 1 || !own || (chip && wide < 1.15 && Math.max(busy, chip) < ms * 0.9)))) { const own_ = Math.ceil((busy * 1.06) / ms) * ms; /* the game's own work */ if (q > ms && this.seek && own_ > ms && q < own_ * 1.1) this.vain = 0; else if (q > ms && this.row && this.vain < 3) { this.vain++; this.spill = 4; } else { this.vain = 0; this.beat(q); return yes(); } } else if (q < ms * 1.1) this.vain = 0; }
+    if (t > this.again && (this.cap || this.n > 1 || this.panel || this.rate < 930 / ms)) { this.look(); this.again = 1e12; return yes(); } // was it really a limiter, or only a busy moment?
     if (this.dull && !this.panel && !this.cap) { this.n = 1; return t - this.last < 1000 / limit - 6 ? false : yes(); }
     const P = (1000 / real) * this.n, out = () => { this.dry = this.last = t; this.next = t + P; this.left = true; return false; }, less = () => this.spill > 0 && t - this.dry > 110 && this.spill--; // a picture that is due is left out: the row gets one shorter
     if (own) return this.n > 1 && t - this.last < (this.n - 0.4) * ms ? false : less() ? out() : yes();
@@ -62,27 +66,32 @@ export class Pace {
   even(real) { const s = this.step(real); if (this.turn) { this.mean = this.turn; this.owed = this.turn = 0; this.few = []; } return s; } // a new beat counts from the next picture on
   step(real) {
     if (this.left) { this.left = false; if (real < 0.15) return real; } // it was held longer on purpose
-    const R = this.few; R.push(real); if (R.length > 4) R.shift(); if (this.mean && R.length === 4 && (R.every((x) => x < this.mean * 0.86) || R.every((x) => x > this.mean * 1.16))) { this.mean = Math.min(0.1, (R[0] + R[1] + R[2] + R[3]) / 4); this.owed = 0; } // another beat: follow at once, or the game would race or crawl
+    const R = this.few; R.push(real); if (R.length > 4) R.shift(); if (this.mean && R.length === 4 && (R.every((x) => x < this.mean * 0.86) || R.every((x) => x > this.mean * 1.16))) { this.mean = Math.min(0.1, (R[0] + R[1] + R[2] + R[3]) / 4); } else if (real < this.mean * 0.6 && R.length > 1 && R[R.length - 2] < this.mean * 0.6) this.mean = real; // another beat: follow at once, or the game would race or crawl
     if (!this.mean || real > this.mean * 2.6 || real > 0.1) { if (!this.mean || (this.odd = (this.odd || 0) + 1) > 2) this.mean = Math.min(real, 0.1); this.owed = 0; return real; } this.odd = 0;
     this.mean += (real - this.mean) * 0.04; this.owed += real - this.mean; const k = Math.max(-this.mean * 0.15, Math.min(this.mean * 0.15, this.owed * 0.06)); this.owed -= k; return this.mean + k;
   }
   get hz() { return this.dull && !this.panel ? 0 : near(this.real) || Math.round(this.real); } // 0: not known, or only this device is slow
+  // The Deck's own limit, when it is lower than its screen and was not found to be an old number.
+  get held() { return this.panel && this.may && !(this.tries > 6) ? this.lim : 0; }
   // What a limit really gives on this screen.
-  gives(limit) { return this.hz ? Math.min(this.hz, Math.round(this.hz / evenly(this.hz, limit))) : limit; }
+  gives(limit) { return this.hz ? Math.min(this.hz, Math.round(this.hz / this.every(limit))) : limit; }
 }
 // How sharp the picture may be. Fewer lines only when the graphics chip is what makes pictures late.
 // Pictures also come late when the Deck's limiter or the phone holds them back, and then fewer lines cost sharpness and win nothing.
 export class Sharp {
   constructor() { this.reset(); }
-  reset() { this.slow = this.fine = 0; this.cap = 0; this.trial = null; this.ceil = 1e9; this.until = 0; this.fails = 0; }
+  reset() { this.slow = this.fine = 0; this.cap = 0; this.trial = null; this.ceil = 1e9; this.until = 0; this.fails = 0; this.good = 0; this.quiet ||= 0; }
+  // A race starts or goes on: things are still being made ready, that says nothing about the graphics chip.
+  wake(now) { this.quiet = now + 4000; }
   // gaps: seconds between the pictures of the last moment; chip: ms the graphics chip needs for one, 0 when the device doesn't tell. Gives the new number of lines.
-  look({ gaps, chip, want, px, min, top, now, step = 20 }) {
+  look({ gaps, chip, want, px, min, top, now, step = 20, work = 0 }) {
+    if (now < this.quiet || (!chip && work > want * 700)) { this.slow = 0; const T = this.trial; this.trial = null; return T ? T.px : px; } // the processor is what takes long: fewer lines can't help
     const g = gaps.slice(1).map((x, i) => (x + gaps[i]) / 2).sort((a, b) => a - b) /* in pairs: 40 pictures on ticks of 60 come after 17, 33, 17, 33 ms and nothing is late */, mid = at(g, 0.5), hi = at(g, 0.85), mean = g.reduce((a, b) => a + b, 0) / g.length, to = (n) => Math.max(min, Math.min(top, Math.round(n / step) * step)); this.mid = mean;
-    if (this.cap && mean < this.cap * 0.88) this.cap = 0; const W = Math.max(want, this.cap), late = mean > W * 1.1 || mid > W * 1.13 || hi > W * 1.6 || (chip > want * 970 && g.filter((x) => x > W * 1.4).length > g.length * 0.03);
+    if (this.cap && mean < this.cap * 0.88) this.cap = 0; const W = Math.max(want, this.cap), late = mean > W * 1.1 || mid > W * 1.13 || hi > W * 1.6 || (chip > want * 970 && (mean > W * 1.05 || g.filter((x) => x > W * 1.4).length > g.length * 0.03)), some = !chip && !late && mean > W * 1.06;
     if (this.trial) { const T = this.trial; if (T.skip) { T.skip--; return px; } this.trial = null; if (mean > T.mean * 0.94) { this.cap = mean; this.slow = this.fine = 0; return T.px; } } // fewer lines did not help: they come back, and this is as fast as it gets here
-    const heavy = chip ? chip > want * 850 : late; if (late && heavy) { this.slow++; this.fine = 0; } else if (!late || chip < want * 600) { this.fine++; this.slow = 0; } else this.slow = 0;
-    if (this.slow >= 2 && px > min) { this.slow = 0; const n = to(px * (chip && mean > want * 1.6 ? 0.72 : 0.86)); if (n === px) return px; this.ceil = px; this.fails++; this.until = now + Math.min(6e5, 45e3 * 2 ** this.fails); if (!chip) this.trial = { px, mean, skip: 1 }; return n; }
-    if (this.fine >= 8 && px < top) { this.fine = 0; const n = to(px * 1.12); if (chip ? chip * (n / px) ** 2 < want * 850 : n < this.ceil || now > this.until) return n; }
+    const heavy = chip ? chip > want * 850 : late; if (late && heavy) { this.slow++; this.fine = 0; } else if (some) { this.slow += 0.67; this.fine = 0; } else if (!late || chip < want * 600) { this.fine++; this.slow = 0; } else this.slow = 0;
+    if (this.slow >= 2 && px > min) { this.slow = 0; const n = to(px * (chip && mean > want * 1.6 ? 0.72 : 0.86)); if (n === px) return px; this.ceil = Math.max(px, this.good + 1); this.fails++; this.until = now + Math.min(6e5, 45e3 * 2 ** this.fails); if (!chip) this.trial = { px, mean, skip: 1 }; return n; }
+    if (this.fine >= 8) this.good = Math.max(this.good, px); if (this.fine >= 8 && px < top) { this.fine = 0; const n = to(px * 1.12); if (chip ? chip * (n / px) ** 2 < want * 850 : n < this.ceil || now > this.until) return n; }
     return px;
   }
 }

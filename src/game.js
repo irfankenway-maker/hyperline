@@ -27,8 +27,8 @@ export class Game {
     g.setAttribute('position', new THREE.BufferAttribute(this.lnP, 3)); g.setAttribute('c', new THREE.BufferAttribute(this.lnC, 3)); g.setAttribute('q', new THREE.BufferAttribute(this.lnS, 2)); g.setIndex(ix);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { a: { value: 0 } }, vertexShader: 'attribute vec3 c; attribute vec2 q; varying vec3 vC; varying vec2 vQ; varying float d; void main(){ vC=c; vQ=q; vec4 p = modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position = projectionMatrix*p; }', fragmentShader: 'uniform float a; varying vec3 vC; varying vec2 vQ; varying float d; void main(){ float k = fract(vQ.y/4.2 + abs(vQ.x)*.32); float on = smoothstep(.0,.06,k)*smoothstep(.56,.5,k); gl_FragColor = vec4(vC, on*a*smoothstep(5.,13.,d)*smoothstep(190.,90.,d)*.85);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
   }
-  paintLine(p) {
-    const T = this.world.track, on = this.mode === 'race' && (this.real ? settings.lineR : settings.line) && !this.result && this.count <= 0, u = this.line.material.uniforms.a; u.value += ((on ? 1 : 0) - u.value) * .08; this.line.visible = u.value > .02; if (!this.line.visible) return;
+  paintLine(p, dt) {
+    const T = this.world.track, on = this.mode === 'race' && (this.real ? settings.lineR : settings.line) && !this.result && this.count <= 0, u = this.line.material.uniforms.a; u.value += ((on ? 1 : 0) - u.value) * (1 - .92 ** (dt * 60)); this.line.visible = u.value > .02; if (!this.line.visible) return;
     let v = p.v; const s0 = Math.floor(p.s / 4) * 4, W = .8; for (let i = 0; i < this.lnN; i++) { const s = s0 + 4 + i * 4, l = T.val(T.line, s), safe = T.val(p.safe, s), h = T.headAt(s); T.at(s, l, A); const rx = Math.cos(h), rz = Math.sin(h), o = i * 6; this.lnP.set([A.x - rx * W, A.y + .06, A.z - rz * W, A.x + rx * W, A.y + .06, A.z + rz * W], o); const over = clamp((v - safe) / 9, -1, 1), r = over < 0 ? lerp(1, .05, clamp(-over * 1.6, 0, 1)) : 1, g = over < 0 ? .78 : lerp(.7, .03, over), b = over < 0 ? lerp(.02, .32, clamp(-over * 1.6, 0, 1)) : .02; let r_ = r, g_ = g, b_ = b; if (this.real) { const q = clamp((v - safe + 3) / 9, 0, 1), w = q < .5 ? q * 2 : 2 - q * 2; r_ = lerp(q < .5 ? .05 : 1, 1, w); g_ = lerp(q < .5 ? .16 : .02, .75, w); b_ = lerp(q < .5 ? 1 : .06, .8, w); } for (const k of [0, 3]) { this.lnC[o + k] = r_; this.lnC[o + k + 1] = g_; this.lnC[o + k + 2] = b_; } this.lnS.set([-1, s, 1, s], i * 4); }
     const a = this.line.geometry.attributes; a.position.needsUpdate = a.c.needsUpdate = a.q.needsUpdate = true;
   }
@@ -129,7 +129,7 @@ export class Game {
       if (me.done) { if (!this.real) this.bank(true); this.lapT.push({ t: this.time - (this.lapT.at(-1)?.end ?? 0), end: this.time }); this.finish('done'); }
     }
     for (const c of this.cars) if (c.out && !c.me) { c.gone = (c.gone ?? 0) + dt; if (c.gone > 2.5) c.g.visible = false; }
-    this.slow = this.result && this.endT < 1.1 ? lerp(.25, 1, this.endT / 1.1) : 1; this.paintLine(me); this.raceCam(dt);
+    this.slow = this.result && this.endT < 1.1 ? lerp(.25, 1, this.endT / 1.1) : 1; this.paintLine(me, dt); this.raceCam(dt);
   }
   finish(r) { const ev = this.ev, me = this.me; this.rank(); let stars = 0; const pl = this.place_; if (ev.kind === 'race') stars = pl <= 3 ? 4 - pl : 0; if (ev.kind === 'duel') stars = this.order.indexOf(this.boss()) < pl - 1 ? 0 : pl === 1 ? 3 : pl <= 3 ? 2 : 1; if (ev.kind === 'knock') stars = r === 'win' ? 3 : pl <= 2 ? 2 : pl <= 3 ? 1 : 0; if (ev.kind === 'time') stars = this.time <= this.gold ? 3 : this.time <= this.gold * 1.05 ? 2 : this.time <= this.gold * 1.12 ? 1 : 0; if (ev.kind === 'drift') stars = ev.goals.filter((g) => this.points >= g).length;
     if (this.easy) stars = Math.max(1, stars);

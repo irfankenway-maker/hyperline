@@ -19,6 +19,12 @@ function ask(path, done) {
     }
   });
 }
-// Looks every two seconds and calls fn({ hz, limit }) when something changed.
-exports.watch = (fn, { path = '/tmp/.X11-unix/X0', every = 2000 } = {}) => { let was = '', bad = 0, timer = null, off = false; const go = () => ask(path, (v) => { if (off) return; if (v && v[0] > 20 && v[0] < 400) { bad = 0; if (was !== v.join()) { was = v.join(); fn({ hz: v[0], limit: v[1] }); } } else if (++bad >= 5) return; timer = setTimeout(go, every); timer.unref?.(); }); if (process.platform === 'linux') go(); return () => { off = true; clearTimeout(timer); }; };
+// Looks every two seconds and calls fn({ hz, limit }) when something changed. Without an answer it looks less and less often, but never stops; { hz: 0, limit: 0 }: there was an answer once, not any more.
+// The second address is the same server by its other name, for when the folder is hidden from the game.
+const PATHS = ['/tmp/.X11-unix/X0', '\0/tmp/.X11-unix/X0'];
+exports.watch = (fn, { path, every = 2000 } = {}) => {
+  const L = path ? [path] : PATHS; let was = '', bad = 0, k = 0, timer = null, off = false; const say = (h, l) => { const s = `${h},${l}`; if (was !== s && (was || h)) { was = s; fn({ hz: h, limit: l }); } };
+  const go = () => ask(L[k], (v) => { if (off) return; if (v && v[0] > 20 && v[0] < 400) { bad = 0; say(v[0], v[1]); } else { k = (k + 1) % L.length; if (++bad >= 5) say(0, 0); } timer = setTimeout(go, bad < 6 ? every : every * 8); timer.unref?.(); });
+  if (process.platform === 'linux') go(); return () => { off = true; clearTimeout(timer); };
+};
 exports.ask = ask;

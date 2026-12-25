@@ -1,7 +1,7 @@
 {
   "name": "hyperline-desktop",
   "productName": "Hyperline",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Hyperline for Steam Deck and Linux",
   "homepage": "https://hyperline-ebon.vercel.app",
   "author": "Hyperline",
@@ -16,7 +16,7 @@
     "appId": "app.hyperline.game",
     "artifactName": "Hyperline-SteamDeck.AppImage",
     "directories": { "output": "out" },
-    "files": ["main.cjs", "update.cjs", "art.cjs", "art/**", "game/**/*", "!game/sw.js"],
+    "files": ["main.cjs", "update.cjs", "screen.cjs", "art.cjs", "art/**", "game/**/*", "!game/sw.js"],
     "electronLanguages": ["en-US"],
     "compression": "normal",
     "publish": null,

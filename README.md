@@ -28,7 +28,7 @@ Where things are: `src/specs.js`, `src/specs2.js` and `src/specs3.js` car shapes
 
 Cars and badges are drawn in code from published dimensions, and by eye. The names and logos belong to their makers, who have nothing to do with this game. The typefaces are Kanit and Archivo (both SIL Open Font License).
 
-Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. `node scripts/pace.mjs` checks it on pretend 60 and 120 Hz screens.
+Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. Every picture is held for a whole number of refreshes, so 60 on a 90 Hz screen is an even 45, and Settings says so. On a Deck `desktop/screen.cjs` reads what the screen really does, because the Deck's own limiter slows the screen without telling the browser. `node --test scripts/pace.test.mjs` checks the arithmetic, `node scripts/rate.mjs` and `node scripts/pace.mjs` the real page on made-up screens.
 
 Reset my progress: in Settings from the menu, not during a race. It clears only the save being played (career or Free Play). `node scripts/wipe.mjs` checks it.
 

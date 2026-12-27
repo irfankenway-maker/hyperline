@@ -30,6 +30,8 @@ Cars and badges are drawn in code from published dimensions, and by eye. The nam
 
 Frame limit: Settings has 30, 45, 60, 90 and 120 (`src/pace.js`). 120, the default, means as fast as the screen allows. Every picture is held for a whole number of refreshes, so 60 on a 90 Hz screen is an even 45, and Settings says so. On a Deck `desktop/screen.cjs` reads what the screen really does, because the Deck's own limiter slows the screen without telling the browser. `node --test scripts/pace.test.mjs` checks the arithmetic, `node scripts/rate.mjs` and `node scripts/pace.mjs` the real page on made-up screens.
 
+Patch notes: on the menu (`src/notes.js`). Every release adds its entry at the top, and `node --test scripts/notes.test.mjs` fails without it. `node scripts/notes.mjs` checks the page.
+
 Reset my progress: in Settings from the menu, not during a race. It clears only the save being played (career or Free Play). `node scripts/wipe.mjs` checks it.
 
 Every event has ten cars (`FIELD` in `src/game.js`); far-off rivals use simple wheels so the bigger field stays cheap to draw.

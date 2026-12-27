@@ -98,3 +98,9 @@
 .real #list button.on:disabled,.real #areas .on:disabled{color:#090b10a8}
 /* the position and times stay readable over bright buildings */
 .real #play::before{content:"";position:absolute;inset:0 auto auto 0;width:min(46vw,460px);height:150px;background:radial-gradient(ellipse 100% 100% at 0 0,#05070cc9,#05070c70 45%,transparent 72%);pointer-events:none;z-index:-1}
+
+/* patch notes */
+.real #newsRow button::before{background:#232a38}
+.real #notes::before{background:linear-gradient(90deg,#090b10f5,#090b10e0 60%,#090b10c4)}.real #notesT{font-stretch:122%;font-weight:780;letter-spacing:-.025em;animation-name:rl}.real #nlist button{animation-name:rl;font-size:15px}.real #nlist button::before{transform:none;border-radius:2px;background:#10141ce0}.real #nlist .on::before{background:var(--cream)}.real #nlist small{border-radius:2px;background:var(--red);color:#fff}
+.real #note>*{animation-name:rr}.real #note h3{font-stretch:122%;font-weight:780;letter-spacing:-.025em}.real #menu .dot::after{background:var(--red);box-shadow:0 0 0 2px #fff}
+@media (min-height:560px){.real #nlist button{font-size:16px}}

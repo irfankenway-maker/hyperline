@@ -20,9 +20,9 @@ const dead = (v) => Math.abs(v) < DZ ? 0 : (v - Math.sign(v) * DZ) / (1 - DZ);
 function find() { let g = null, now = null; for (const p of navigator.getGamepads?.() ?? []) { if (!p?.connected || p.buttons.length < 10) continue; if (p.index === pad.id) now = p; else if (p.buttons.some((b) => b.pressed)) return p; if (!g || (g.mapping !== 'standard' && p.mapping === 'standard')) g = p; } return now ?? g; }
 
 // ---- which button is lit
-const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'part', 'p', 'i', 'a', 'tab'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
+const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'part', 'p', 'i', 'a', 'tab', 'n'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
 const items = () => [...$(hooks.state()).querySelectorAll('button,input')].filter((e) => !e.disabled && !e.classList.contains('back') && e.offsetParent);
-const FIRST = { menu: ['#go'], career: ['#launch'], garage: ['#rack .on', '#rack button'], pause: ['#resume'], layout: ['#k-gas-0'], wipe: ['#wipeNo'], end: ['#next'] };
+const FIRST = { menu: ['#go'], career: ['#launch'], garage: ['#rack .on', '#rack button'], pause: ['#resume'], layout: ['#k-gas-0'], wipe: ['#wipeNo'], notes: ['#nlist .on'], end: ['#next'] };
 export function light(e) { if (!e) return; mem = key(e); e.focus({ preventScroll: false }); }
 function settle() { // screens redraw themselves, so put the highlight back where it was
   const s = hooks.state(); if (s !== seen) { seen = s; since = performance.now(); mem = ''; } if (s === 'play' || !pad.on) return; const S = $(s), a = document.activeElement; if (a && S.contains(a) && a.offsetParent && !a.disabled && a !== S) return;
@@ -31,7 +31,7 @@ function settle() { // screens redraw themselves, so put the highlight back wher
 function move(d) {
   const a = document.activeElement, L = items(); if (!L.includes(a)) return settle(); if (a.type === 'range' && (d === 'l' || d === 'r')) { a[d === 'r' ? 'stepUp' : 'stepDown'](); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const box = (e) => (e.type === 'checkbox' || e.type === 'range' ? e.closest('label') : e).getBoundingClientRect(), p = box(a), v = d === 'u' || d === 'd', s = d === 'd' || d === 'r' ? 1 : -1; let best = null, m = 1e9;
-  for (const e of L) { if (e === a) continue; const q = box(e), R = e.closest('#rack,#areas'); if (R && !R.contains(a)) { const w = R.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; if (x < w.left || x > w.right || y < w.top || y > w.bottom) continue; } /* scrolled out of sight */ const main = v ? ((q.top + q.bottom) - (p.top + p.bottom)) / 2 * s : ((q.left + q.right) - (p.left + p.right)) / 2 * s; if (main < 6) continue; const gap = v ? Math.max(0, q.left - p.right, p.left - q.right) : Math.max(0, q.top - p.bottom, p.top - q.bottom), off = Math.abs(v ? q.left - p.left : (q.top + q.bottom - p.top - p.bottom) / 2); const c = main + gap * 3 + off * .25 + (!v && gap > 0 ? 150 : 0); /* sideways stays in its row if it can */ if (c < m) { m = c; best = e; } }
+  for (const e of L) { if (e === a) continue; const q = box(e), R = e.closest('#rack,#areas,#nlist'); if (R && !R.contains(a)) { const w = R.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; if (x < w.left || x > w.right || y < w.top || y > w.bottom) continue; } /* scrolled out of sight */ const main = v ? ((q.top + q.bottom) - (p.top + p.bottom)) / 2 * s : ((q.left + q.right) - (p.left + p.right)) / 2 * s; if (main < 6) continue; const gap = v ? Math.max(0, q.left - p.right, p.left - q.right) : Math.max(0, q.top - p.bottom, p.top - q.bottom), off = Math.abs(v ? q.left - p.left : (q.top + q.bottom - p.top - p.bottom) / 2); const c = main + gap * 3 + off * .25 + (!v && gap > 0 ? 150 : 0); /* sideways stays in its row if it can */ if (c < m) { m = c; best = e; } }
   if (best) { light(best); hooks.moved(best); settle(); }
 }
 function press() { const e = document.activeElement; if (!e || !$(hooks.state()).contains(e)) return settle(); if (!hooks.press(e)) e.click(); settle(); }

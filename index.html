@@ -46,8 +46,8 @@
   <h1>Hyperline</h1>
   <div class="col"><p id="pitch"></p><button id="go" class="big"><span>Race</span></button>
   <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
-  <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt">Free Play</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
-  <div id="news" hidden><p id="newsT" role="status"></p><small id="newsP"></small><button id="update" class="big"><span>Update now</span></button></div>
+  <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt">Free Play</button><button id="toNotes" class="txt">Patch notes</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
+  <div id="news" hidden><p id="newsT" role="status"></p><small id="newsP"></small><button id="update" class="big"><span>Update now</span></button><div class="row" id="newsRow" hidden><button id="newsGo"><span>Read the notes</span></button></div></div>
 </main>
 
 <section id="career" class="screen" hidden aria-labelledby="areaT">
@@ -87,6 +87,13 @@
     <button id="toLayout" class="padset full"><span>Control layout</span></button>
   </div>
   <div class="acts"><button id="resume" class="big"><span>Resume</span></button><div class="row"><button id="again"><span>Restart</span></button><button id="quit"><span>Leave race</span></button></div><button id="toWipe" class="txt">Reset my progress</button></div>
+</section>
+
+<section id="notes" class="screen" hidden aria-labelledby="notesT">
+  <h2 id="notesT">Patch notes</h2>
+  <div id="nlist" role="group" aria-label="Versions"></div>
+  <article id="note" aria-live="polite"></article>
+  <button class="txt back">Back</button>
 </section>
 
 <section id="wipe" class="screen dim" hidden aria-labelledby="wipeT">

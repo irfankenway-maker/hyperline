@@ -7,7 +7,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = (a) => Math.atan2
 const A = new THREE.Vector3(), B = new THREE.Vector3(), L = {}, G = 9.81;
 
 // ---- what each car is made of
-const AWD = new Set(['impreza', 'gtr', 'r34', 'r8', 'huracan', 'aventador', 'revuelto', 'p918', 'chiron']), MID = new Set(['nsx', 'r8', 'huracan', 'f8', 'p1', 'm720s', 'fordgt', 'f40', 'aventador', 'revuelto', 'p918', 'senna', 'laferrari', 'chiron', 'jesko', 'gt3rs']);
+const AWD = new Set(['impreza', 'gtr', 'r34', 'r8', 'huracan', 'aventador', 'revuelto', 'p918', 'chiron']), MID = new Set(['nsx', 'r8', 'huracan', 'f8', 'p1', 'm720s', 'fordgt', 'f40', 'aventador', 'revuelto', 'p918', 'senna', 'laferrari', 'chiron', 'jesko', 'gt3rs', 'gp']);
 // turns the garage numbers into forces per kilo: grip and brakes in m/s2, engine in watts
 export function physical(id, p, brakes = 0) {
   const g = p.lat / 26, lat = 15.2 * g ** .75, awd = AWD.has(id);

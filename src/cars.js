@@ -131,6 +131,7 @@ function wheelGeo(r, w, rim) {
 
 import { SPECS } from './specs.js';
 import { PAL, Face } from './pal.js';
+import { makeFormula } from './formula.js';
 export { SPECS };
 
 let paintMat;
@@ -152,15 +153,18 @@ export function carGeometry(id, paint) { const g = soupOf(id).body.geometry(pain
 const stubs = {};
 function stubOf(id) { if (stubs[id]) return stubs[id]; const s = SPECS[id], P = [], C = [], F = [], N = 10, mid = s.L / 2, tyre = [.012, .013, .017], rim = [.16, .17, .2]; for (const [i, z, x] of [[0, s.fa, s.track[0]], [1, s.ra, s.track[1]]]) for (const sd of [1, -1]) { const r = s.r[i], h = s.tw[i] / 2, at = (k, R, q) => [sd * x + q, r + R * Math.cos(k / N * 6.2832), z - mid + R * Math.sin(k / N * 6.2832)], add = (c, ...p) => { for (const v of p) { P.push(...v); C.push(...c); F.push(c === rim ? .5 : .1); } }; for (let k = 0; k < N; k++) { add(tyre, at(k, r, -h), at(k + 1, r, -h), at(k + 1, r, h)); add(tyre, at(k, r, -h), at(k + 1, r, h), at(k, r, h)); add(tyre, at(k, r, sd * h), at(k + 1, r, sd * h), at(k, 0, sd * h)); add(rim, at(k, r * .68, sd * (h + .01)), at(k + 1, r * .68, sd * (h + .01)), at(k, 0, sd * (h + .01))); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('fin', new THREE.Float32BufferAttribute(F, 1)); g.computeVertexNormals(); return (stubs[id] = g); }
 
+function withStub(g, id) { const u = g.userData; let stub = null, far = false; u.far = (v) => { if (v === far) return; far = v; if (!stub) u.rig.add((stub = new THREE.Mesh(stubOf(id), carMaterial()))); stub.visible = v; for (const w of u.wheels) w.steer.visible = !v; }; return g; }
+
 // A drivable car: userData holds wheels, lamps and anchor points for effects.
-export function makeCar(id, paint) {
+export function makeCar(id, paint, mine = true) {
+  if (SPECS[id].gp) return withStub(makeFormula(SPECS[id], id, paint, mine), id);
   const s = SPECS[id], b = soupOf(id), g = new THREE.Group(), u = g.userData, mid = s.L / 2, body = new THREE.Group(), rig = new THREE.Group(); g.add(rig); rig.add(body); u.rig = rig;   // the rig jumps and flips, the group stays on the road
   const mesh = new THREE.Mesh(carGeometry(id, paint ?? s.paints[0]), carMaterial()); body.add(mesh);
   const lg = b.lamp.geometry(['#fff', '#fff']); lg.translate(0, 0, -mid); const tg = b.tail.geometry(['#fff', '#fff']); tg.translate(0, 0, -mid);
   u.lamps = new THREE.Mesh(lg, lampMat); u.tailMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); u.tails = new THREE.Mesh(tg, u.tailMat); body.add(u.lamps, u.tails);
   u.wheels = []; const full = (p) => [p[0], p[1], p[2] ?? s.rim.c], P0 = full(paint ?? s.paints[0]), WS = (wheels[id] ??= [0, 1].map((i) => wheelGeo(s.r[i], s.tw[i], { ...s.rim, c: 'R' }))), W = WS.map((w) => w.geometry(P0));
   for (const [i, z, x] of [[0, s.fa, s.track[0]], [1, s.ra, s.track[1]]]) for (const sd of [1, -1]) { const p = new THREE.Group(), sp = new THREE.Group(), m = new THREE.Mesh(W[i], carMaterial()); if (sd < 0) m.rotation.y = Math.PI; sp.add(m); p.add(sp); p.position.set(sd * x, s.r[i], z - mid); rig.add(p); u.wheels.push({ steer: p, spin: sp, front: i === 0, r: s.r[i], side: sd }); }
-  let stub = null, far = false; u.far = (v) => { if (v === far) return; far = v; if (!stub) rig.add((stub = new THREE.Mesh(stubOf(id), carMaterial()))); stub.visible = v; for (const w of u.wheels) w.steer.visible = !v; };
+  withStub(g, id);
   Object.assign(u, { id, body, mesh, L: s.L, W: s.W, H: s.H, tailAt: s.tailAt.map(([x, y]) => new THREE.Vector3(x, y, mid - .02)), headAt: s.headAt.map(([x, y, z]) => new THREE.Vector3(x, y, z - mid)), pipes: s.pipes.map(([x, y]) => new THREE.Vector3(x, y, mid + .02)) });
   if (s.pal) u.face = new Face(u, P0, b);
   u.repaint = (p) => { p = full(p); for (const [so, ge] of [[b.body, mesh.geometry], [WS[0], W[0]], [WS[1], W[1]]]) { so.tint(ge.attributes.color.array, p, false); ge.attributes.color.needsUpdate = true; } u.face?.paint(p); };

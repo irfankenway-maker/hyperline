@@ -214,3 +214,6 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 @media (max-width:700px){#menu .row.sm{gap:8px}#news{width:228px;padding:9px 12px 12px}#newsT{font-size:17px}}
 @media (min-width:1500px){#notes,#notes~#hints{--sl:calc((100vw - 1240px) / 2);--sr:var(--sl)}#note{max-width:820px}}
 @media (prefers-reduced-motion:reduce){#noteMore{animation:none}}
+/* Grand Prix: ten rounds in a list that scrolls, liveries as colour chips */
+#career.gp #list{max-height:calc(100% - 200px);overflow-y:auto;touch-action:pan-y;scrollbar-width:none;padding:2px 8px 2px 4px;margin-left:-4px;-webkit-mask:linear-gradient(#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:26px}#career.gp #list::-webkit-scrollbar{display:none}#evD .me,#evD .me+dd{color:var(--gold)}#brief .row{align-items:center}
+.chip{display:block;width:46px;height:20px;flex:none;border-radius:3px;transform:skewX(-12deg);background:linear-gradient(90deg,var(--a) 56%,var(--b) 56% 82%,var(--d) 82%);border:1.5px solid #ffffff59}

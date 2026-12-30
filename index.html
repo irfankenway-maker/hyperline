@@ -45,7 +45,7 @@
 <main id="menu" class="screen">
   <h1>Hyperline</h1>
   <div class="col"><p id="pitch"></p><button id="go" class="big"><span>Race</span></button>
-  <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
+  <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGP"><span>Grand Prix</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
   <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt">Free Play</button><button id="toNotes" class="txt">Patch notes</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
   <div id="news" hidden><p id="newsT" role="status"></p><small id="newsP"></small><button id="update" class="big"><span>Update now</span></button><div class="row" id="newsRow" hidden><button id="newsGo"><span>Read the notes</span></button></div></div>
 </main>
@@ -54,13 +54,13 @@
   <div id="areas" role="group" aria-label="Places"></div>
   <h2 id="areaT"></h2><p id="areaP"></p>
   <ol id="list"></ol>
-  <div id="brief"><h3 id="evT"></h3><p id="evP"></p><div id="hours" role="group" aria-label="Time of day"></div><blockquote id="evQ"></blockquote><dl id="evD"></dl><button id="launch" class="big"><span>Start</span></button></div>
+  <div id="brief"><h3 id="evT"></h3><p id="evP"></p><div id="hours" role="group" aria-label="Time of day"></div><blockquote id="evQ"></blockquote><dl id="evD"></dl><div class="row"><button id="launch" class="big"><span>Start</span></button><button id="toLiv" hidden><span>Liveries</span></button></div></div>
   <button class="txt back">Back</button>
 </section>
 
 <section id="garage" class="screen" hidden aria-labelledby="carT">
   <div id="turn" aria-hidden="true"></div>
-  <div id="tabs"><button data-tab="cars"><span>Cars</span></button><button data-tab="ups"><span>Upgrades</span></button><button data-tab="paint"><span>Paint</span></button><button data-tab="pal"><span>Name</span></button></div>
+  <div id="tabs"><button data-tab="cars"><span>Cars</span></button><button data-tab="ups"><span>Upgrades</span></button><button data-tab="liv"><span>Liveries</span></button><button data-tab="paint"><span>Paint</span></button><button data-tab="pal"><span>Name</span></button></div>
   <h2 id="pickT" hidden></h2>
   <div id="rack"></div>
   <div id="spec"><p id="carM"></p><h2 id="carT"></h2><p id="carP"></p><dl id="bars"></dl><button id="take" class="big"><span></span></button></div>

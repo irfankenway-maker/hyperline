@@ -2,6 +2,7 @@
 import { SPECS, ORDER, STARTERS } from './specs.js';
 import { PAL, cleanName } from './pal.js';
 import { HOURS } from './sky.js';
+import { LIVERY, GPN, CREW } from './liveries.js';
 import { isReal, settings } from './settings.js';
 export { SPECS, ORDER, STARTERS };
 export const AREAS = {
@@ -59,10 +60,22 @@ export const EVENTS = [
   { id: 'l3', area: 'moon', title: 'Dark Side', kind: 'race', laps: 2, sky: 38, pace: .6, pay: 26000, rev: true },
   { id: 'l4', area: 'moon', title: 'Commander Ode', kind: 'duel', laps: 2, sky: 35, pace: .76, pay: 45000 },
 ];
+// The Grand Prix season: one round in every place, everybody in the same kind of car. It has its own page, and the car comes with it.
+export const GP = [['city', 'Marina Bay', 13], ['coast', 'Coral Coast', 1], ['tokyo', 'Tokyo', 19], ['canyon', 'Red Mesa', 16], ['fuji', 'Mount Fuji', 8], ['pass', 'Falcon Pass', 17], ['haruna', 'Mount Haruna', 10], ['aurora', 'Aurora Bay', 32], ['dino', 'Lost Valley', 26], ['moon', 'Moon Base', 36]].map(([area, name, sky], i) => ({ id: `g${i + 1}`, gp: i + 1, area, title: `${name} Grand Prix`, short: name, kind: 'race', laps: 3, sky, pace: i / 9, pay: 10000 + i * 1500 }));
+EVENTS.push(...GP);
+export const tabOf = (e) => (e.gp ? 'gp' : e.area), carOf = (e) => (e?.gp ? 'gp' : save.car);
+export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+// the nine others: a season keeps its field, Free Play and split screen draw a new one every race
+export function gridOf(mine, shuffle, n = 9) { const L = LIVERY.all.map((l) => l.id).filter((id) => !mine.includes(id)), k = shuffle ? 0 : ((save.gp?.s ?? 1) - 1) * n; if (shuffle) L.sort(() => Math.random() - .5); return Array.from({ length: n }, (_, i) => { const id = L[(k + i) % L.length], l = LIVERY.get(id); return { id, name: CREW[id][0], paint: [...l.c, id, CREW[id][1]] }; }); }
+// a round's points, and the table so far. A round driven again counts only if it went better
+export function scoreRound(e, order) { const S = (save.gp ??= { s: 1, r: {}, won: 0 }), pts = Object.fromEntries(order.map((id, i) => [id, POINTS[i] ?? 0])), old = S.r[e.id]; if (!old || pts.me > old.me) S.r[e.id] = pts; const t = table(), done = GP.every((g) => S.r[g.id]); return { pts: pts.me, t, done, place: t.findIndex((r) => r.id === 'me') + 1 }; }
+export function table() { const sum = {}; for (const r of Object.values(save.gp?.r ?? {})) for (const k in r) sum[k] = (sum[k] ?? 0) + r[k]; return Object.entries(sum).map(([id, p]) => ({ id, p, name: id === 'me' ? 'You' : CREW[id]?.[0] ?? id })).sort((a, b) => b.p - a.p); }
+export const nextSeason = () => { const S = save.gp; if (S && GP.every((g) => S.r[g.id])) { if (table()[0]?.id === 'me') S.won++; S.s++; S.r = {}; } };
 // The first event of the first place and of every place in Japan is open from the start; each win opens the next.
-export const open = (i) => mode.free || i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0;
+// A Grand Prix round opens once you have driven the one before it, wherever you finished.
+export const open = (i) => mode.free || (EVENTS[i].gp ? EVENTS[i].gp <= (save.gpMax ?? 1) : i === 0 || (i % 4 === 0 && !!(AREAS[EVENTS[i].area].japan || AREAS[EVENTS[i].area].wild)) || i <= Math.min(save.stage, 12) && i < 12 || save.stars[EVENTS[i - 1].id] > 0);
 export const KINDS = { race: 'Race', knock: 'Knockout', duel: 'Rival race', time: 'Time trial', drift: 'Drift trial' };
-export const howTo = (e) => ({ race: `${e.laps} laps against nine others. Finish in the top three to move on.`, knock: 'Ten cars. Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, ten cars. Beat ${AREAS[e.area].rival.name}.`, time: 'One lap with nine cars on your tail. Chase the ghost, it runs the gold time.', drift: 'One lap, ten cars, and only style counts. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
+export const howTo = (e) => ({ race: e.gp ? `Round ${e.gp} of ${GP.length}. ${e.laps} laps, ten cars, the same machine for everyone.` : `${e.laps} laps against nine others. Finish in the top three to move on.`, knock: 'Ten cars. Whoever is last when the clock runs out is gone. Be the one who is left.', duel: `${e.laps} laps, ten cars. Beat ${AREAS[e.area].rival.name}.`, time: 'One lap with nine cars on your tail. Chase the ghost, it runs the gold time.', drift: 'One lap, ten cars, and only style counts. Hold long slides and link them together for a bigger multiplier.' })[e.kind];
 // The realistic style marks bends instead of slides, so those five events have other names and other goals there.
 const CLEAN = { s2: 'By the Numbers', t3: 'Neon Lines', h2: 'Mountain Master', m2: 'Dust and Discipline', l2: 'Zero Error' };
 export const titleOf = (e, real = isReal()) => (real && CLEAN[e.id]) || e.title, kindOf = (e, real = isReal()) => (real && e.kind === 'drift' ? 'Precision trial' : KINDS[e.kind]), lineOf = (id) => (isReal() && id === 'moon' ? 'Grey dust, long shadows and the Earth overhead' : AREAS[id].line);
@@ -71,21 +84,22 @@ export const bestKey = (e, real = isReal()) => (real ? `${e.id}:r` : e.id);
 export const DRIVERS = ['Mika', 'Jonas', 'Aisha', 'Dario', 'Priya', 'Tomas', 'Yuki', 'Nadia', 'Marcus', 'Wei'];
 
 // Biscuit lives in Free Play only; the career garage has the real cars.
-export const garageCars = () => (mode.free ? ORDER : ORDER.filter((c) => c !== 'pal'));
+export const garageCars = () => (mode.free ? ORDER : ORDER.filter((c) => c !== 'pal' && c !== 'gp'));
 // Free Play has its own save, so switching to it and back leaves the career exactly as it was.
 const FLAG = 'hyperline-free', KEYS = ['hyperline-save-1', 'hyperline-free-1'], fresh = { money: 0, stage: 0, at: 0, stars: {}, best: {}, cars: ['supra'], car: 'supra', paint: {}, up: {}, raced: 0, day: '', streak: 0, coached: false, coach2: false, starter: '', pal: { name: 'BISCUIT', n: 12 } };
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const mode = { free: false }, save = {};
 export const persist = () => { try { localStorage.setItem(KEYS[+mode.free], JSON.stringify(save)); } catch {} };
 export function useSave(free) {
-  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), { roads: 2 }, read(KEYS[+free]) ?? { roads: 2 }); if (Object.keys(save.best).length && !(read(KEYS[+free])?.roads >= 2)) save.best = {}; save.roads = 2; /* the roads changed in 2.4, so old lap times no longer compare */ save.cars = save.cars.filter((c) => c !== 'pal'); if (!save.cars.length) save.cars.push('supra'); if (!free && save.car === 'pal') save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
+  mode.free = free; for (const k in save) delete save[k]; Object.assign(save, structuredClone(fresh), { roads: 2 }, read(KEYS[+free]) ?? { roads: 2 }); if (Object.keys(save.best).length && !(read(KEYS[+free])?.roads >= 2)) save.best = {}; save.roads = 2; /* the roads changed in 2.4, so old lap times no longer compare */ save.cars = save.cars.filter((c) => c !== 'pal' && c !== 'gp'); if (!save.cars.length) save.cars.push('supra'); if (!free && (save.car === 'pal' || save.car === 'gp')) save.car = save.cars.at(-1); if (free) { if (!read(KEYS[1])) save.car = 'pal'; save.cars = [...ORDER]; save.starter = 'all'; }
+  GPN.n = Math.min(99, Math.max(0, save.gpn ?? 7)); GPN.id = LIVERY.get(save.paint.gp?.[3]).id;
   PAL.name = cleanName(save.pal.name).trim() || 'BISCUIT'; PAL.n = Math.min(99, Math.max(0, save.pal.n | 0)); try { free ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch {}
 }
 // start over: only the save being played, never the other one
 export const wipeSave = () => { try { localStorage.removeItem(KEYS[+mode.free]); } catch {} useSave(mode.free); persist(); };
 useSave(new URLSearchParams(location.search).get('free') === '1' || read(FLAG) === 1);
 export const UP = { engine: { name: 'Engine', does: 'More speed and pull' }, tyres: { name: 'Tyres', does: 'More grip in corners' }, nitro: { get name() { return isReal() ? 'Brakes' : 'Nitro'; }, get does() { return isReal() ? 'Shorter stops' : 'Longer, stronger boost'; } } }, MAXUP = 4;
-export const ups = (id) => Object.assign(mode.free ? { engine: MAXUP, tyres: MAXUP, nitro: MAXUP } : { engine: 0, tyres: 0, nitro: 0 }, save.up[id]);
+export const ups = (id) => Object.assign(id === 'gp' ? { engine: 2, tyres: 2, nitro: 2 } : mode.free ? { engine: MAXUP, tyres: MAXUP, nitro: MAXUP } : { engine: 0, tyres: 0, nitro: 0 }, save.up[id]);
 export const upCost = (id, k) => Math.round((1500 + SPECS[id].price * .045) * [1, 1.8, 3, 5][ups(id)[k]] / 100) * 100;
 // a paint is one of the maker's six, or your own [body, details, wheels]
 export const paintOf = (id) => { const v = save.paint[id]; return Array.isArray(v) ? v : SPECS[id].paints[v ?? 0]; };
@@ -98,7 +112,9 @@ export const SKILL = [
   { name: 'Hard', line: 'Faster rivals, prizes up by a quarter', lat: 1.18, top: 1.05, acc: 1.15, lo: .6, hi: .32, goals: 1.3, wait: .6, pay: 1.25 },
   { name: 'Expert', line: 'No mercy, prizes up by half', lat: 1.42, top: 1.12, acc: 1.35, lo: .25, hi: .34, goals: 1.6, wait: .35, pay: 1.5 },
 ];
-export const foePerf = (pace, k) => { const p = pacePerf(pace); p.lat *= k.lat; p.top *= k.top; p.acc *= k.acc; return p; }, goalsOf = (ev, k, real = isReal()) => real ? ev.goals && [62, 76, 88].map((g) => Math.round(g + (k.goals - 1) * 12)) : ev.goals?.map((g) => Math.round(g * k.goals / 100) * 100);
+// in a Grand Prix everybody has the same car, and later rounds have sharper drivers
+export const gpPace = (pace) => { const p = perf('gp', { engine: 2, tyres: 2, nitro: 2 }), k = .9 + .08 * pace; return { ...p, top: p.top * (.96 + .03 * pace), acc: p.acc * k, lat: p.lat * k }; };
+export const foePerf = (pace, k, gp) => { const p = gp ? gpPace(pace) : pacePerf(pace); p.lat *= k.lat; p.top *= k.top; p.acc *= k.acc; return p; }, goalsOf = (ev, k, real = isReal()) => real ? ev.goals && [62, 76, 88].map((g) => Math.round(g + (k.goals - 1) * 12)) : ev.goals?.map((g) => Math.round(g * k.goals / 100) * 100);
 export const rating = (p) => Math.round(400 + (p.top - 79) * 9 + (p.acc - 11.9) * 42 + (p.lat - 26) * 30);
 export const today = () => new Date().toLocaleDateString('en-CA');
 export function daily() { const d = today(); let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const area = Object.keys(AREAS)[h % Object.keys(AREAS).length], pr = rating(perf(save.car)), pace = Math.max(0, Math.min(1, (pr - 380) / 640)); return { id: 'daily', area, title: 'Daily race', kind: 'race', laps: 2, sky: HOURS[area][(h >> 4) % 4], pace, pay: 8000 + 2000 * Math.min(5, save.streak), rev: (h >> 6) % 2 === 1, daily: true }; }

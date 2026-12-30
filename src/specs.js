@@ -3,6 +3,7 @@ import { BLK, TRIM, GLASS, DARK, CHROME, RED, WHITE, AMBER } from './tones.js';
 import { MORE } from './specs2.js';
 import { SUPERS } from './specs3.js';
 import { palSpec } from './pal.js';
+import { gpSpec } from './formula.js';
 const T = '#14161c', CARBON = '#1a1c23';
 
 // Badges are drawn with a few strokes: enough to read at arm's length.
@@ -156,5 +157,5 @@ export const SPECS = {
     },
   },
 };
-Object.assign(SPECS, MORE({ text, toyota, shield, M0 }), SUPERS({ text, shield, M0 }), { pal: palSpec(text) });
+Object.assign(SPECS, MORE({ text, toyota, shield, M0 }), SUPERS({ text, shield, M0 }), { pal: palSpec(text), gp: gpSpec });
 export const STARTERS = ['supra', 'ae86', 'impreza'], ORDER = Object.keys(SPECS).sort((a, b) => SPECS[a].price - SPECS[b].price);

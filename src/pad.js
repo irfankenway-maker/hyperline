@@ -3,6 +3,7 @@
 import { binds } from './binds.js';
 import { settings } from './settings.js';
 import { two } from './two.js';
+import { Fuse, usable } from './fuse.js';
 const $ = (id) => document.getElementById(id), DZ = .14;
 export const app = location.protocol === 'app:'; // the downloadable version
 export const pad = { on: false, x: 0, gas: 0, brake: false, press: 1, nitro: false, item: false, horn: false, rx: 0, id: null };
@@ -12,13 +13,12 @@ export function initPad(h) {
   hooks = h; document.body.classList.toggle('app', app); if (app) navOn(true);
   addEventListener('pointerdown', () => navOn(false), true); addEventListener('mousemove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) document.body.classList.add('mouse'); });
   addEventListener('gamepaddisconnected', (e) => { if (two.on || e.gamepad?.index !== pad.id) return; clear(); pad.id = null; hooks.lost?.(); });
-  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play' || hooks.state() === 'duo') return; if (hooks.state() === 'notes' && /^Page(Up|Down)$/.test(e.code)) { e.preventDefault(); hooks.scroll(e.code === 'PageDown' ? 200 : -200); } else if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
+  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play' || hooks.state() === 'duo') return; if (hooks.state() === 'notes' && /^Page(Up|Down)$/.test(e.code)) { e.preventDefault(); hooks.scroll(e.code === 'PageDown' ? 200 : -200); } else if (d) { e.preventDefault(); if (performance.now() - movedAt < 250) return; /* a controller that also types the arrow key */ navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
 }
 const clear = () => { Object.assign(pad, { x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0 }); prev = []; dir = ''; };
 const ready = () => $('boot').className === 'off' && performance.now() - since > (hooks.state() === 'end' ? 900 : 120);
 const dead = (v) => Math.abs(v) < DZ ? 0 : (v - Math.sign(v) * DZ) / (1 - DZ);
-// Steam can list more than one controller, some of them silent: follow whichever one was pressed last.
-function find() { let g = null, now = null; for (const p of navigator.getGamepads?.() ?? []) { if (!p?.connected || p.buttons.length < 10) continue; if (p.index === pad.id) now = p; else if (p.buttons.some((b) => b.pressed)) return p; if (!g || (g.mapping !== 'standard' && p.mapping === 'standard')) g = p; } return now ?? g; }
+const fuse = new Fuse(), found = () => usable([...(navigator.getGamepads?.() ?? [])]); let movedAt = -1e9;
 
 // ---- which button is lit
 const key = (e) => e.id ? `#${e.id}` : ['c', 'u', 'part', 'p', 'l', 'i', 'a', 'tab', 'n'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`)[0] ?? '';
@@ -43,8 +43,8 @@ export function rumble(p) { const g = pad.id !== null && navigator.getGamepads()
 export const listen = (fn) => { cap = { fn, armed: false, t: 6 }; }, stopListening = () => { cap = null; };
 const live = new Set(); export const pressed = () => live;
 export function pollPad(dt) {
-  if (two.on && (hooks.state() === 'play' || hooks.state() === 'duo')) { rest = true; pWas = true; dir = 'u'; prev = find()?.buttons.map(() => true) ?? []; return; }   // both players speak for themselves, see duo.js
-  const g = find(); live.clear(); if (cap && (cap.t -= dt) <= 0) { const f = cap.fn; cap = null; f(null); } if (!g) { settle(); return; } if (pad.id !== g.index) { pad.id = g.index; prev = []; }
+  if (two.on && (hooks.state() === 'play' || hooks.state() === 'duo')) { rest = true; pWas = true; dir = 'u'; prev = Array(17).fill(true); return; }   // both players speak for themselves, see duo.js
+  const L = found(), g = L.length ? fuse.read(L, performance.now() / 1000) : null; live.clear(); if (cap && (cap.t -= dt) <= 0) { const f = cap.fn; cap = null; f(null); } if (!g) { settle(); return; } if (fuse.id !== null && L.some((p) => p.index === fuse.id)) pad.id = fuse.id; else if (!L.some((p) => p.index === pad.id)) pad.id = L[0].index;
   const b = g.buttons, val = (i) => b[i]?.value || (b[i]?.pressed ? 1 : 0), dn = (i) => !!b[i]?.pressed, hit = (i) => dn(i) && !prev[i], ax = g.axes; const lx = dead(ax[0] || 0), ly = dead(ax[1] || 0);
   if (!pad.on && (b.some((q, i) => q.pressed && !prev[i]) || Math.abs(lx) > .4 || Math.abs(ly) > .4)) { navOn(true); }
   if (pad.on && b.some((q, i) => q.pressed && !prev[i])) { hooks.wake(); document.body.classList.remove('mouse'); }
@@ -58,8 +58,8 @@ export function pollPad(dt) {
     const gas = amt('gas'), p = on('pause'); pad.x = amt('right') - amt('left'); pad.gas = gas > .06 ? Math.min(1, gas * 1.15) : 0; pad.press = Math.min(1, amt('drift') * 1.1); pad.brake = on('drift', settings.style === 'arcade' ? .2 : .05); pad.nitro = on('nitro'); pad.item = on('item'); pad.horn = on('horn'); if (p && !pWas) hooks.start(); pWas = p;
   } else {
     rest = true; pWas = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = pad.horn = false; pad.rx = dead(ax[2] || 0); if (s === 'notes' && ax[3]) hooks.scroll(Math.sign(dead(ax[3])) * Math.ceil(Math.abs(dead(ax[3])) * dt * 700));
-    const d = dn(12) ? 'u' : dn(13) ? 'd' : dn(14) ? 'l' : dn(15) ? 'r' : Math.max(Math.abs(lx), Math.abs(ly)) > .5 ? (Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'r' : 'l') : ly > 0 ? 'd' : 'u') : '';
-    if (ready()) { if (d && d !== dir) { rep = .38; move(d); } else if (d && (rep -= dt) <= 0) { rep = .11; move(d); } if (hit(0)) press(); else if (hit(1)) hooks.back(); else if (hit(9)) hooks.start(); else if (hit(4)) hooks.tab(-1); else if (hit(5)) hooks.tab(1); else if (hit(2)) hooks.alt?.(); } dir = d;
+    const d = fuse.way(g);
+    if (ready()) { if (d && d !== dir) { rep = .45; movedAt = performance.now(); move(d); } else if (d && (rep -= dt) <= 0) { rep = .13; movedAt = performance.now(); move(d); } if (hit(0)) press(); else if (hit(1)) hooks.back(); else if (hit(9)) hooks.start(); else if (hit(4)) hooks.tab(-1); else if (hit(5)) hooks.tab(1); else if (hit(2)) hooks.alt?.(); } dir = d;
   }
   prev = b.map((q) => q.pressed);
 }

@@ -2,13 +2,14 @@
 // one real controller can show up twice (the device itself and Steam's copy of it), and it can come back under another number after a pause.
 import { binds } from './binds.js';
 import { settings } from './settings.js';
+import { Fuse, usable } from './fuse.js';
 const DZ = .14, dead = (v) => Math.abs(v) < DZ ? 0 : (v - Math.sign(v) * DZ) / (1 - DZ), keys = new Set();
 addEventListener('keydown', (e) => keys.add(e.code)); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 // each half of a keyboard counts as a controller too
 const HALF = [{ l: 'KeyA', r: 'KeyD', 7: ['KeyW'], 6: ['KeyS'], 0: ['Space'], 1: ['KeyX'], 2: ['KeyZ'], 3: ['KeyC'], 4: ['KeyQ'], 5: ['KeyE'], 12: ['KeyW'], 13: ['KeyS'], 14: ['KeyA'], 15: ['KeyD'], 9: ['Escape'] }, { l: 'ArrowLeft', r: 'ArrowRight', 7: ['ArrowUp'], 6: ['ArrowDown'], 0: ['Enter', 'NumpadEnter'], 1: ['Backspace'], 2: ['Comma'], 3: ['Period'], 4: ['Slash'], 5: ['ShiftRight'], 12: ['ArrowUp'], 13: ['ArrowDown'], 14: ['ArrowLeft'], 15: ['ArrowRight'] }];
-const board = () => HALF.map((h, i) => ({ index: `k${i}`, board: true, connected: true, axes: [(keys.has(h.r) ? 1 : 0) - (keys.has(h.l) ? 1 : 0), 0, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => { const on = !!h[b]?.some((k) => keys.has(k)); return { pressed: on, value: +on }; }) }));
+const board = () => HALF.map((h, i) => ({ index: `k${i}`, board: true, connected: true, mapping: 'standard', axes: [(keys.has(h.r) ? 1 : 0) - (keys.has(h.l) ? 1 : 0), 0, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => { const on = !!h[b]?.some((k) => keys.has(k)); return { pressed: on, value: +on }; }) }));
 const fresh = () => ({ x: 0, gas: 1, press: 1, brake: false, nitro: false, item: false, horn: false, own: false });
-const chair = () => ({ pads: [], input: fresh(), was: [], now: [], rep: 0, dir: '', held: true });
+const chair = () => ({ pads: [], input: fresh(), was: [], now: [], rep: 0, dir: '', held: true, fuse: new Fuse() });
 export class Pads {
   constructor(list = () => [...(navigator.getGamepads?.() ?? [])]) { this.list = list; this.seat = [chair(), chair()]; this.down = new Map(); this.edge = new Map(); this.t = 0; this.wait = null; }
   clear() { this.seat = [chair(), chair()]; this.wait = null; }
@@ -17,7 +18,7 @@ export class Pads {
   get full() { return this.seat.every((s) => s.pads.length); }
   // call once a picture. Returns the seats that were taken or lost just now
   step(dt) {
-    this.t += dt; const P = (this.now = [...this.list().filter((p) => p?.connected && p.buttons.length >= 10), ...board()]), on = new Map(P.map((p) => [p.index, p.buttons.some((b) => b.pressed || b.value > .5)])), news = [];
+    this.t += dt; const P = (this.now = [...usable(this.list()), ...board()]), on = new Map(P.map((p) => [p.index, p.buttons.some((b) => b.pressed || b.value > .5)])), news = [];
     this.seat.forEach((s, i) => { const had = s.pads.length; s.pads = s.pads.filter((id) => on.has(id)); if (had && !s.pads.length) news.push({ lost: i }); });
     for (const [id, d] of on) { if (d && !this.down.get(id)) this.edge.set(id, this.t); if (!on.has(id)) this.edge.delete(id); }
     // two entries of one controller always have something pressed at the same moments. If they stop agreeing they are two controllers after all
@@ -34,8 +35,8 @@ export class Pads {
   val(i, b) { let v = 0; for (const p of this.mine(i)) v = Math.max(v, p.buttons[b]?.value || +!!p.buttons[b]?.pressed || 0); return v; }
   // menus: what was pressed just now, with a direction that repeats while it is held
   menu(i, dt) {
-    const s = this.seat[i], P = this.mine(i); s.was = s.now; s.now = Array.from({ length: 17 }, (_, b) => this.val(i, b) > .5); if (s.held) { s.was = s.now.map(() => true); if (!s.now.some(Boolean)) s.held = false; } let x = 0, y = 0; for (const p of P) { x = Math.abs(p.axes[0] || 0) > Math.abs(x) ? p.axes[0] : x; y = Math.abs(p.axes[1] || 0) > Math.abs(y) ? p.axes[1] : y; }
-    const d = s.held ? '' : s.now[14] || x < -.55 ? 'l' : s.now[15] || x > .55 ? 'r' : s.now[12] || y < -.55 ? 'u' : s.now[13] || y > .55 ? 'd' : ''; let go = ''; if (d && d !== s.dir) { go = d; s.rep = .36; } else if (d && (s.rep -= dt) <= 0) { go = d; s.rep = .13; } s.dir = d; return { hit: (b) => s.now[b] && !s.was[b], dir: go };
+    const s = this.seat[i], P = this.mine(i); const g = s.fuse.read(P, this.t), way = s.fuse.way(g); s.was = s.now; s.now = g.buttons.map((b) => b.pressed); if (s.held) { s.was = s.now.map(() => true); if (!s.now.some(Boolean)) s.held = false; }
+    const d = s.held ? '' : way; let go = ''; if (d && d !== s.dir) { go = d; s.rep = .45; } else if (d && (s.rep -= dt) <= 0) { go = d; s.rep = .13; } s.dir = d; return { hit: (b) => s.now[b] && !s.was[b], dir: go };
   }
   // racing: the same layout as for one player
   read(i, own) {

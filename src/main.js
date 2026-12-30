@@ -339,7 +339,7 @@ $('opts').addEventListener('input', (e) => { const k = OPTS[e.target.id]; if (k)
 // the driving style, and the music that goes with it. Each style keeps its own driving aids
 const STYLES = [['real', 'Realistic', 'Real weight, grip and braking. Clean racing, no items'], ['arcade', 'Arcade', 'Drift boosts, items, jumps and stunts']];
 function paintStyle() {
-  for (const [id, k] of Object.entries(OPTS)) $(id).checked = !!settings[k]; $('lAbs').textContent = isReal() ? 'Automatic braking' : 'Braking help'; $('lHelp').textContent = isReal() ? 'Stability control' : 'Steering help'; const at = STYLES.find((q) => (q[0] === 'real') === isReal());
+  for (const [id, k] of Object.entries(OPTS)) $(id).checked = !!settings[k]; $('lAbs').textContent = isReal() ? 'Automatic braking' : 'Braking help'; $('lHelp').textContent = 'Steering help'; const at = STYLES.find((q) => (q[0] === 'real') === isReal());
   $('styles').innerHTML = STYLES.map((q) => `<button id="st-${q[0]}" class="${q === at ? 'on' : ''}" aria-pressed="${q === at}"><span>${q[1]}</span></button>`).join(''); $('styleP').textContent = at[2] + (!settingsOnly && game.real !== isReal() ? '. Counts from the next race' : '');
   $('songRow').hidden = !isReal(); $('songs').innerHTML = [{ id: 'mix', name: 'All four' }, ...audio.TRACKS].map((t) => { const on = t.id === (audio.TRACKS.some((q) => q.id === settings.song) ? settings.song : 'mix'); return `<button id="so-${t.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span>${t.name}</span></button>`; }).join(''); $('songP').textContent = !settings.music ? 'Music is off' : settings.song === 'mix' ? 'A different track each race. Tap one to hear it' : 'Plays in every race';
 }

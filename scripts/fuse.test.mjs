@@ -1,0 +1,9 @@
+// One press is one press, although Steam lists every controller twice and the copy is late.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Fuse, usable } from '../src/fuse.js';
+const pad = (index, mapping = 'standard') => ({ index, mapping, connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+function count(lag, taps, hold = .1, gap = .15, fps = 60) { const L = [pad(0), pad(1)], f = new Fuse(); let was = '', n = 0; for (let t = 0; t < taps * (hold + gap) + .3; t += 1 / fps) { L.forEach((p, k) => { const u = t - .05 - k * lag, i = Math.floor(u / (hold + gap)), on = u >= 0 && i < taps && u - i * (hold + gap) < hold; p.buttons[13] = { pressed: on, value: +on }; p.axes[0] = Math.sin(t * 90 + k) * .06; p.timestamp = t * 1000 + Math.random(); }); const d = f.way(f.read(L, t)); if (d && d !== was) n++; was = d; } return n; }
+test('one press with a late copy moves once', () => { for (const lag of [0, .008, .02, .045, .09]) for (const hold of [.03, .06, .12, .3]) for (const fps of [30, 60, 90]) if (hold > 1 / fps) assert.equal(count(lag, 1, hold, .3, fps), 1, `${lag} ${hold} ${fps}`); });
+test('five presses move five times', () => { for (const lag of [0, .008, .045]) for (const hold of [.06, .1]) assert.equal(count(lag, 5, hold, .14), 5, `${lag} ${hold}`); });
+test('a trembling stick counts once until it comes back', () => { const p = pad(0), f = new Fuse(); let was = '', n = 0; for (let i = 0; i < 90; i++) { p.axes[1] = i < 70 ? .6 + Math.sin(i * 2) * .1 : 0; const d = f.way(f.read([p], i / 60)); if (d && d !== was) n++; was = d; } assert.equal(n, 1); });
+test('a strange listing is left out when a proper one exists', () => { assert.deepEqual(usable([pad(0, ''), null, pad(1)]).map((p) => p.index), [1]); assert.equal(usable([pad(0, '')]).length, 1); });

@@ -12,6 +12,16 @@ Street racing for the phone browser and the Steam Deck. Twenty-four real cars, a
 
 `settings.style` is `real` or `arcade`, and a race keeps the one it started with (`game.real`). `src/real.js` is the realistic car (four tyres that share grip between turning, braking and power), its rivals and the marks for each bend; `src/real.css` is its look. Items, ramps, drift levels and nitro exist only in Arcade, where drift trials are precision trials in Realistic. Best times are kept apart. `node scripts/real.mjs all fit` drives every event realistically with a car that matches the field, `scripts/race.mjs` does the same for Arcade, and `node scripts/style.mjs` checks the switch and the music.
 
+## Grand Prix
+
+`src/formula.js` builds the open-wheel car, `src/liveries.js` paints it (25 made-up teams; each paints the whole car on one canvas) and names the drivers. The ten rounds are `GP` in `src/career.js`: everybody in the same machine, points as in `POINTS`, one better result per round counts, a new season once all ten are driven. `node scripts/lab-gp.mjs [f|r|s|t|b|n]` makes a sheet of all liveries (dev server needed).
+
+## Close racing and two players
+
+In Free Play and split screen `src/close.js` gives every rival a wandering place near the player and lets it drive a little quicker or slower than the player has been going. `node scripts/close.mjs` plays ten whole races with drivers from asleep to very good and counts the passes.
+
+Split screen: `src/duo.js` settles who holds which controller (by a button press, because Steam can list one controller twice), `game.js` keeps one seat for each player and sits down in one at a time, `draw()` in `main.js` draws the halves. `node --test scripts/pads.test.mjs` and `node scripts/two.mjs` check it. Never tried on a real Deck with two controllers yet.
+
 ## Steam Deck
 
 Download `Hyperline-SteamDeck.AppImage` from the [latest release](https://github.com/irfankenway-maker/hyperline/releases/latest), make it executable, and add it to Steam as a non-Steam game. It needs no internet, and when there is some it updates itself from this page's releases (`desktop/update.cjs`).

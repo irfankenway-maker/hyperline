@@ -2,6 +2,7 @@
 // The Steam Deck, Xbox and PlayStation pads all arrive with the browser's "standard" button order.
 import { binds } from './binds.js';
 import { settings } from './settings.js';
+import { two } from './two.js';
 const $ = (id) => document.getElementById(id), DZ = .14;
 export const app = location.protocol === 'app:'; // the downloadable version
 export const pad = { on: false, x: 0, gas: 0, brake: false, press: 1, nitro: false, item: false, horn: false, rx: 0, id: null };
@@ -10,8 +11,8 @@ export const navOn = (v) => { if (pad.on === v) return; pad.on = v; document.bod
 export function initPad(h) {
   hooks = h; document.body.classList.toggle('app', app); if (app) navOn(true);
   addEventListener('pointerdown', () => navOn(false), true); addEventListener('mousemove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) document.body.classList.add('mouse'); });
-  addEventListener('gamepaddisconnected', (e) => { if (e.gamepad?.index !== pad.id) return; clear(); pad.id = null; hooks.lost?.(); });
-  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play') return; if (hooks.state() === 'notes' && /^Page(Up|Down)$/.test(e.code)) { e.preventDefault(); hooks.scroll(e.code === 'PageDown' ? 200 : -200); } else if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
+  addEventListener('gamepaddisconnected', (e) => { if (two.on || e.gamepad?.index !== pad.id) return; clear(); pad.id = null; hooks.lost?.(); });
+  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play' || hooks.state() === 'duo') return; if (hooks.state() === 'notes' && /^Page(Up|Down)$/.test(e.code)) { e.preventDefault(); hooks.scroll(e.code === 'PageDown' ? 200 : -200); } else if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
 }
 const clear = () => { Object.assign(pad, { x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0 }); prev = []; dir = ''; };
 const ready = () => $('boot').className === 'off' && performance.now() - since > (hooks.state() === 'end' ? 900 : 120);
@@ -42,6 +43,7 @@ export function rumble(p) { const g = pad.id !== null && navigator.getGamepads()
 export const listen = (fn) => { cap = { fn, armed: false, t: 6 }; }, stopListening = () => { cap = null; };
 const live = new Set(); export const pressed = () => live;
 export function pollPad(dt) {
+  if (two.on && (hooks.state() === 'play' || hooks.state() === 'duo')) { rest = true; pWas = true; dir = 'u'; prev = find()?.buttons.map(() => true) ?? []; return; }   // both players speak for themselves, see duo.js
   const g = find(); live.clear(); if (cap && (cap.t -= dt) <= 0) { const f = cap.fn; cap = null; f(null); } if (!g) { settle(); return; } if (pad.id !== g.index) { pad.id = g.index; prev = []; }
   const b = g.buttons, val = (i) => b[i]?.value || (b[i]?.pressed ? 1 : 0), dn = (i) => !!b[i]?.pressed, hit = (i) => dn(i) && !prev[i], ax = g.axes; const lx = dead(ax[0] || 0), ly = dead(ax[1] || 0);
   if (!pad.on && (b.some((q, i) => q.pressed && !prev[i]) || Math.abs(lx) > .4 || Math.abs(ly) > .4)) { navOn(true); }

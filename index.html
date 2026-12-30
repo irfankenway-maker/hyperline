@@ -39,13 +39,18 @@
   <div id="coach"></div>
   <div id="bend"><i><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u></i><span></span></div>
   <div id="np" aria-hidden="true"><i><u></u><u></u><u></u><u></u></i><span></span></div>
+  <div id="two" hidden>
+    <div class="half"><div class="hr"><b class="hp">1</b><span>/10</span></div><div class="hi"><span class="hl"></span><span class="hg"></span></div><div class="hs"></div><div class="hb"></div><div class="hw"><b></b><p></p></div><div class="hd"><i class="hn"><u></u></i><b class="hv">0</b><em class="he">N</em><small>km/h</small></div><img class="hq" alt=""></div>
+    <div class="half"><div class="hr"><b class="hp">1</b><span>/10</span></div><div class="hi"><span class="hl"></span><span class="hg"></span></div><div class="hs"></div><div class="hb"></div><div class="hw"><b></b><p></p></div><div class="hd"><i class="hn"><u></u></i><b class="hv">0</b><em class="he">N</em><small>km/h</small></div><img class="hq" alt=""></div>
+    <i id="seam"></i>
+  </div>
   <div id="fresh" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span></span></div>
 </div>
 
 <main id="menu" class="screen">
   <h1>Hyperline</h1>
   <div class="col"><p id="pitch"></p><button id="go" class="big"><span>Race</span></button>
-  <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGP"><span>Grand Prix</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
+  <div class="row"><button id="toCareer"><span>Career</span></button><button id="toGP"><span>Grand Prix</span></button><button id="toTwo"><span>Two players</span></button><button id="toGarage"><span>Garage</span></button><button id="toDaily"><span>Daily race</span></button></div>
   <div class="row sm"><button id="opt" class="txt">Settings</button><button id="install" class="txt" hidden>Install app</button><button id="free" class="txt">Free Play</button><button id="toNotes" class="txt">Patch notes</button><button id="exit" class="txt" hidden>Quit game</button></div></div>
   <div id="news" hidden><p id="newsT" role="status"></p><small id="newsP"></small><button id="update" class="big"><span>Update now</span></button><div class="row" id="newsRow" hidden><button id="newsGo"><span>Read the notes</span></button></div></div>
 </main>
@@ -55,6 +60,13 @@
   <h2 id="areaT"></h2><p id="areaP"></p>
   <ol id="list"></ol>
   <div id="brief"><h3 id="evT"></h3><p id="evP"></p><div id="hours" role="group" aria-label="Time of day"></div><blockquote id="evQ"></blockquote><dl id="evD"></dl><div class="row"><button id="launch" class="big"><span>Start</span></button><button id="toLiv" hidden><span>Liveries</span></button></div></div>
+  <button class="txt back">Back</button>
+</section>
+
+<section id="duo" class="screen" hidden aria-labelledby="duoT">
+  <h2 id="duoT">Two players</h2>
+  <div class="seat" data-s="0"></div><div class="seat" data-s="1"></div>
+  <div id="duoBar"><button id="duoKind"></button><button id="duoPrev" aria-label="Previous place"></button><div id="duoAt"><b></b><small></small></div><button id="duoNext" aria-label="Next place"></button></div>
   <button class="txt back">Back</button>
 </section>
 

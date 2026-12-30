@@ -101,20 +101,20 @@ export class Arcade {
     const g = this.game; c.h ??= 0; c.vy ??= 0; const up = this.onRamp(c.s, c.lat);
     if (!c.air) {
       if (up) { const y = rampY(up.u); if (y - c.h > .9 && !c.ramp) c.v *= .985; c.h = y > c.h ? Math.min(y, c.h + Math.max(6, c.v * .4) * dt) : y; c.tilt = Math.atan(rampK(up.u)); c.ramp = up.r; }
-      else if (c.ramp) { const over = this.delta(c.ramp.s + RAMP.len, c.s) >= -.5, r = c.ramp; c.ramp = null; c.air = true; c.airT = 0; c.trick = null; c.tricks = 0; c.vy = over ? clamp(c.v * .17, 3.6, 10.2) : 0; c.big = over; if (over) { c.jumps = (c.jumps ?? 0) + 1; if (c.me) g.onEvent('jump'); else if (c.v > 25 && !c.ghost && Math.random() < .75) c.flip = .15 + Math.random() * .25; } }
+      else if (c.ramp) { const over = this.delta(c.ramp.s + RAMP.len, c.s) >= -.5, r = c.ramp; c.ramp = null; c.air = true; c.airT = 0; c.trick = null; c.tricks = 0; c.vy = over ? clamp(c.v * .17, 3.6, 10.2) : 0; c.big = over; if (over) { c.jumps = (c.jumps ?? 0) + 1; if (c.me) g.to(c).onEvent('jump'); else if (c.v > 25 && !c.ghost && Math.random() < .75) c.flip = .15 + Math.random() * .25; } }
       else { c.tilt = (c.tilt ?? 0) * Math.max(0, 1 - 12 * dt); c.h = 0; }
       c.sq = (c.sq ?? 0) + (c.sv ?? 0) * dt; c.sv = ((c.sv ?? 0) - c.sq * 260 * dt) * Math.max(0, 1 - 11 * dt); return;
     }
     c.airT += dt; c.vy -= G * this.world.low * dt; c.h += c.vy * dt; c.tilt += (clamp(c.vy * .022, -.16, .2) - c.tilt) * Math.min(1, dt * 5); if (c.flip && c.airT > c.flip) { c.flip = 0; this.stunt(c, Math.random() * 3 - 1 | 0); }
-    if (c.trick) { c.trick.t += dt / .56; if (c.trick.t >= 1) { c.tricks++; if (c.me) g.onEvent('trick', c.trick); c.last = c.trick.k; c.trick = null; } }
+    if (c.trick) { c.trick.t += dt / .56; if (c.trick.t >= 1) { c.tricks++; if (c.me) g.to(c).onEvent('trick', c.trick); c.last = c.trick.k; c.trick = null; } }
     const floor = up ? rampY(up.u) : 0; if (c.h <= floor && c.vy < 0) { c.h = floor; c.air = false; c.ramp = up?.r ?? null; const hard = -c.vy; c.vy = 0; c.sv = -clamp(hard * .16, .3, 1.7); const cut = c.trick && c.trick.t < .8 && !c.ghost; if (c.trick && !cut) c.tricks++; c.trick = null; const n = cut ? 0 : c.tricks; c.tricks = 0; this.fx.ring({ x: c.x, y: c.y + .1, z: c.z }, hard, c.v, c.dir); if (cut) { c.v *= .72; } else if (n) this.push(c, Math.min(3, n)); if (c.me) { g.stunted(n, cut); g.onEvent('land', { hard, n, cut, t: c.airT }); } }
   }
   // a stunt: straight up is a flip, with steering it is a roll to that side. The second one in the same jump is a harder version.
-  stunt(c, dir) { if (!c.air || c.trick || c.airT < .08 || c.h < .5) return false; const again = c.tricks > 0; c.trick = dir ? { k: again ? 'Corkscrew' : 'Barrel roll', t: 0, r: dir, y: again ? dir : 0, x: 0 } : { k: again ? 'Front flip' : 'Backflip', t: 0, r: 0, y: 0, x: again ? -1 : 1 }; if (c.me) this.game.onEvent('stunt'); return true; }
+  stunt(c, dir) { if (!c.air || c.trick || c.airT < .08 || c.h < .5) return false; const again = c.tricks > 0; c.trick = dir ? { k: again ? 'Corkscrew' : 'Barrel roll', t: 0, r: dir, y: again ? dir : 0, x: 0 } : { k: again ? 'Front flip' : 'Backflip', t: 0, r: 0, y: 0, x: again ? -1 : 1 }; if (c.me) this.game.to(c).onEvent('stunt'); return true; }
   push(c, lv, t) { const L = LEVELS[lv]; c.boost = Math.max(c.boost, t ?? L.t); c.pushK = L.push; c.pushL = lv; }
 
   // ---- items
-  roll(c) { if (c.item || c.rollT > 0) return; const n = this.game.left(), pl = this.game.order.filter((x) => !x.out).indexOf(c), f = n > 1 ? pl / (n - 1) : 0; c.next = draw(f <= .01 ? ODDS.first : f > .75 && n > 2 ? ODDS.last : ODDS.mid); const sk = this.game.sk; if (!c.me && (this.game.easy || Math.random() < (sk.calm ?? 0))) c.next = 'turbo'; c.rollT = c.me ? 1.05 : .8; c.hold = rnd(.8, 4.5) * sk.wait; if (c.me) this.game.onEvent('box'); }
+  roll(c) { if (c.item || c.rollT > 0) return; const n = this.game.left(), pl = this.game.order.filter((x) => !x.out).indexOf(c), f = n > 1 ? pl / (n - 1) : 0; c.next = draw(f <= .01 ? ODDS.first : f > .75 && n > 2 ? ODDS.last : ODDS.mid); const sk = this.game.sk; if (!c.me && (this.game.easy || Math.random() < (sk.calm ?? 0))) c.next = 'turbo'; c.rollT = c.me ? 1.05 : .8; c.hold = rnd(.8, 4.5) * sk.wait; if (c.me) this.game.to(c).onEvent('box'); }
   ahead(c, far = 260) { let b = null, m = far; for (const o of this.game.cars) { if (o === c || o.ghost || o.out || o.done) continue; const d = o.prog - c.prog; if (d > 0 && d < m) { m = d; b = o; } } return b; }
   mesh(k) { return this.shotM[k].find((m) => !m.visible) ?? null; }
   use(c) {
@@ -123,14 +123,14 @@ export class Arcade {
     if (k === 'tyre' || k === 'seeker') { const m = this.mesh(k); if (m) { m.visible = true; const tgt = k === 'seeker' ? this.ahead(c) : null; this.shots.push({ k, m, own: c, s: c.s + 4, lat: clamp(c.lat, -T.half + .8, T.half - .8), h: c.h + .75, v: Math.max(c.v + 24, k === 'seeker' ? 88 : 66), vl: k === 'tyre' ? clamp((c.steer || 0) * 14, -12, 12) + rnd(-1.5, 1.5) : 0, t: 0, tgt, hits: 0 }); } }
     if (k === 'oil') { const o = this.spills.length >= 10 ? this.spills.shift() : null; const m = o?.m ?? this.spillM.find((q) => !q.visible); m.visible = true; this.spills.push({ m, s: c.s - 4.5, lat: c.lat, t: 0, own: c }); }
     if (k === 'pulse') { const m = this.waveM.find((q) => !q.visible) ?? this.waveM[0]; m.visible = true; this.waves = this.waves.filter((q) => q.m !== m); this.waves.push({ m, c, t: 0, hit: new Set([c]) }); }
-    g.onEvent('use', { k, c, me: c.me }); return true;
+    g.to(c).onEvent('use', { k, c, me: c.me }); return true;
   }
   // everything that can knock a car about ends here
   strike(c, by, soft) {
     if (c.ghost || c.out || c.done || c.inv > 0 || c.over > 0) return false; const g = this.game; A.set(c.x, c.y + c.h + .8, c.z);
-    if (c.shield > 0) { c.shield = 0; c.inv = 1; this.fx.burst(A, ['#3dffa0', '#e9fff4'], 26, 11); g.onEvent('block', { c }); return false; }
+    if (c.shield > 0) { c.shield = 0; c.inv = 1; this.fx.burst(A, ['#3dffa0', '#e9fff4'], 26, 11); g.to(c).onEvent('block', { c }); return false; }
     c.inv = soft ? 1.6 : 2.6; c.drift = 0; c.boost = 0; c.nos = false; if (soft) { c.zap = 1.5; c.v *= .72; } else { c.spinT = 1.05; c.spinD = Math.random() < .5 ? -1 : 1; c.v *= .5; if (!c.air) { c.air = true; c.airT = 1; c.vy = 4; c.tricks = 0; c.trick = null; c.h = Math.max(c.h, .05); } this.fx.burst(A, ['#ffd23f', '#ff6a2a', '#fff6ea'], 30, 13); for (let i = 0; i < 6; i++) this.fx.puff(A, 0, 0, '#5a5468', 2, 1); }
-    g.onEvent('struck', { c, by, me: c.me, mine: by?.me && !c.me, soft }); return true;
+    g.to(c.me ? c : by).onEvent('struck', { c, by, me: c.me, mine: by?.me && !c.me, soft }); return true;
   }
 
   // rivals decide when to use what they hold
@@ -141,12 +141,12 @@ export class Arcade {
 
   step(dt) {
     if (this.game.real) return;
-    const g = this.game, T = this.T, t = g.t, cars = g.cars, live = !g.result; this.coreU.t.value = this.arrow.uniforms.t.value = t;
-    for (const c of cars) { for (const k of ['shield', 'over', 'inv', 'zap', 'spinT']) if (c[k] > 0) c[k] -= dt; if (c.rollT > 0 && (c.rollT -= dt) <= 0) { c.item = c.next; if (c.me) g.onEvent('got', c.item); } if (c.ai && this.on && live) this.plan(c, dt);
-      if (c.h < .4 && !c.ghost) for (const p of this.pads) { const d = this.delta(p.s, c.s); if (d > 0 && d < p.len + c.v * dt && Math.abs(c.lat - p.lat) < p.w / 2 + .5 && !(c.padT > t)) { c.padT = t + 1; this.push(c, 2, 1); if (c.me) g.onEvent('pad'); } } }
+    const g = this.game, T = this.T, t = g.t, cars = g.cars, live = g.racing; this.coreU.t.value = this.arrow.uniforms.t.value = t;
+    for (const c of cars) { for (const k of ['shield', 'over', 'inv', 'zap', 'spinT']) if (c[k] > 0) c[k] -= dt; if (c.rollT > 0 && (c.rollT -= dt) <= 0) { c.item = c.next; if (c.me) g.to(c).onEvent('got', c.item); } if (c.ai && this.on && live) this.plan(c, dt);
+      if (c.h < .4 && !c.ghost) for (const p of this.pads) { const d = this.delta(p.s, c.s); if (d > 0 && d < p.len + c.v * dt && Math.abs(c.lat - p.lat) < p.w / 2 + .5 && !(c.padT > t)) { c.padT = t + 1; this.push(c, 2, 1); if (c.me) g.to(c).onEvent('pad'); } } }
     // capsules
     if (this.on) { const N = this.boxes.length; this.cage.count = this.core.count = N; this.halo.geometry.setDrawRange(0, N); for (let i = 0; i < N; i++) { const b = this.boxes[i]; if (b.off > 0) { b.off -= dt; b.k = 0; } else b.k = Math.min(1, b.k + dt * 3);
-        if (b.off <= 0) for (const c of cars) { if (c.ghost || c.out || c.h > 2.6) continue; const d = this.delta(b.s, c.s); if (d > -2.4 && d < 2.4 + c.v * dt && Math.abs(c.lat - b.lat) < 1.65) { b.off = 5; b.k = 0; T.at(b.s, b.lat, A); A.y += 1.4; this.fx.burst(A, ['#2fd4ff', '#ffc83a', '#ff4fc0', '#fff6ea'], c.me ? 26 : 10, 9); if (live) this.roll(c); if (c.me && live) g.onEvent('smash'); break; } }
+        if (b.off <= 0) for (const c of cars) { if (c.ghost || c.out || c.h > 2.6) continue; const d = this.delta(b.s, c.s); if (d > -2.4 && d < 2.4 + c.v * dt && Math.abs(c.lat - b.lat) < 1.65) { b.off = 5; b.k = 0; T.at(b.s, b.lat, A); A.y += 1.4; this.fx.burst(A, ['#2fd4ff', '#ffc83a', '#ff4fc0', '#fff6ea'], c.me ? 26 : 10, 9); if (live) this.roll(c); if (c.me && live) g.to(c).onEvent('smash'); break; } }
         T.at(b.s, b.lat, P); P.y += 1.42 + Math.sin(t * 2.6 + i) * .14; if (b.k <= 0) { this.cage.setMatrixAt(i, OFF); this.core.setMatrixAt(i, OFF); this.haloP.set([0, -9999, 0], i * 3); continue; } const e = 1 - (1 - b.k) ** 3; M.compose(P, Q.setFromEuler(E.set(Math.sin(t + i) * .14, t * 1.8 + i, .2)), S.setScalar(e * 1.02)); this.cage.setMatrixAt(i, M); this.core.setMatrixAt(i, M); this.haloP.set([P.x, P.y, P.z], i * 3); }
       this.cage.instanceMatrix.needsUpdate = this.core.instanceMatrix.needsUpdate = this.halo.geometry.attributes.position.needsUpdate = true; }
     // things on their way to someone

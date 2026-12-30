@@ -1,6 +1,7 @@
 // Left half of the screen steers, the right thumb drifts, uses items and boosts. Tilt and full pedals are options. Keys work too.
 import { pad, rumble } from './pad.js';
 import { mode } from './career.js';
+import { two } from './two.js';
 import { settings, saveSettings } from './settings.js'; export { settings, saveSettings };
 export const input = { x: 0, brake: false, nitro: false, item: false, horn: false, gas: 1, press: 1 };
 export const buzz = (p) => { if (!settings.buzz) return; if (pad.on) rumble(p); else navigator.vibrate?.(p); };
@@ -16,7 +17,7 @@ export function initInput({ pad, stick, knob, brake, nitro, gas, item }) {
 }
 export function releaseAll() { keys.clear(); held.brake = held.nitro = held.gas = held.item = false; tx = 0; sid = null; }
 // Thumbs get automatic gas. A controller has a trigger for it, unless the player turns that off.
-export const manualGas = () => mode.free ? false : pad.on && pad.id !== null ? !settings.padAuto : settings.pedals;
+export const manualGas = () => two.on ? input.own : mode.free ? false : pad.on && pad.id !== null ? !settings.padAuto : settings.pedals;
 export function readInput() {
   const k = (...a) => a.some((c) => keys.has(c)); let x = tx + (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA') ? 1 : 0); if (settings.tilt && hasTilt && sid === null) x += tilt; x += pad.x;
   x = Math.max(-1, Math.min(1, x * settings.sens)); input.horn = pad.horn || k('KeyH'); input.x = Math.sign(x) * Math.abs(x) ** 1.35; input.brake = held.brake || pad.brake || k('Space', 'ArrowDown', 'KeyS'); input.nitro = held.nitro || pad.nitro || k('ShiftLeft', 'ShiftRight', 'KeyN'); input.press = pad.brake && !held.brake && !k('Space', 'ArrowDown', 'KeyS') ? pad.press : 1; input.item = held.item || pad.item || k('KeyE', 'Enter'); const g = held.gas || k('ArrowUp', 'KeyW') ? 1 : pad.gas; input.gas = manualGas() ? g : 1;

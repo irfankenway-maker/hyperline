@@ -29,7 +29,7 @@ export class Contact {
     closest(x, y, ax, ay, a.u.L / 2 - ra + .12, bx, by, b.u.L / 2 - rb + .12); let nx = x + bx * Q.w - ax * Q.u, ny = y + by * Q.w - ay * Q.u; const d = Math.hypot(nx, ny), pen = ra + rb - d; if (pen <= 0) return;
     if (a.over > 0 !== b.over > 0) { if (!pass) g.arcade.strike(a.over > 0 ? b : a, a.over > 0 ? a : b); return; }
     if (d > 1e-3) { nx /= d; ny /= d; } else { nx = 1; ny = 0; }
-    const me = a.me ? a : b.me ? b : null, foe = me === a ? b : a, live = me && !g.result;
+    const me = a.me ? a : b.me ? b : null, foe = me === a ? b : a; g.to(me); const live = me && !g.result;
     // nose to tail: always lean the push to one side, so nobody can sit square behind anybody
     if (Math.abs(nx) < .5) { let sd = Math.abs(x) > .25 ? Math.sign(x) : (me && Math.abs(me.steer) > .15 ? Math.sign(me.steer) * (me === a ? -1 : 1) : x < 0 ? -1 : 1); nx += sd * .42; const l = Math.hypot(nx, ny); nx /= l; ny /= l; }
     const ia = a.me ? .62 : 1, ib = b.me ? .62 : 1;

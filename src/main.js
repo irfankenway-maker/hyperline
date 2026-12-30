@@ -13,14 +13,14 @@ import { PAL, NAMES, cleanName } from './pal.js';
 import { LETTERS, WIDTH } from './title.js';
 import { Pace, Sharp, LIMITS } from './pace.js'; import { Gauge } from './gauge.js';
 import { HERE, upd, watchUpdates, applyUpdate } from './update.js';
-import { NOTES, KINDS, after } from './notes.js';
+import { NOTES, KINDS, after, known } from './notes.js';
 import { mode, useSave, wipeSave, STARTERS, SPECS, ORDER, garageCars, AREAS, EVENTS, titleOf, kindOf, lineOf, tellOf, bestKey, save, persist, UP, MAXUP, ups, upCost, paintOf, perf, foePerf, goalsOf, SKILL, rating, daily, today, open } from './career.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings, buzz, manualGas } from './input.js';
 import { app, pad, initPad, pollPad, listen, stopListening, pressed, light as focusOn } from './pad.js'; import { ACTS, binds, assign, unbind, resetBinds, short, long } from './binds.js';
 import { physical } from './real.js';
 import * as audio from './audio.js';
 import { ITEMS, LEVELS, itemIcons } from './arcade.js';
-import { isReal } from './settings.js';
+import { isReal, firstTime } from './settings.js';
 
 const $ = (id) => document.getElementById(id), dbg = new URLSearchParams(location.search).get('debug'), debug = dbg === '', num = (x) => Math.round(x).toLocaleString('en'), cash = (x) => `$${num(x)}`, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const clock = (t) => isFinite(t) ? `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}` : '', breathe = () => new Promise((r) => setTimeout(r, 40));
@@ -286,15 +286,18 @@ tap('toWipe', () => { const n = save.cars.length, s = Object.values(save.stars).
 tap('wipeNo', () => { setState('pause'); if (pad.on) focusOn($('toWipe')); }); tap('wipeYes', async () => { if (state !== 'wipe' || $('boot').className !== 'off') return; wipeSave(); ev = nextEv(); hour = null; buzz([40, 60, 120]); await goMenu(); $('pitch').textContent = mode.free ? 'Free Play starts fresh.' : 'A fresh start. Your first car is waiting.'; });
 tap('update', async () => { label('update', 'Updating'); $('update').disabled = true; persist(); saveSettings(); try { await applyUpdate(); } catch { label('update', 'Try again'); $('update').disabled = false; } });
 // what changed in each version: a list to go through on the left, the lines on the right
-let unread = [], noteAt = ''; const unseen = () => after(settings.seen || '3.1.2'); // versions before this page came did not remember
+let unread = [], noteAt = ''; const unseen = () => after(settings.seen);
 function showNote(v) { if (v === noteAt) return; noteAt = v; const e = NOTES.find((x) => x.v === v), el = (t, x, c = '') => Object.assign(document.createElement(t), { textContent: x, className: c }); let i = 0;
   $('nlist').querySelectorAll('button').forEach((b) => { const on = b.dataset.n === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const kids = [el('h3', e.t), el('p', `Version ${e.v}, ${e.d}${e.v === HERE ? '. This is the one you are playing' : ''}`)]; for (const k in KINDS) if (e[k]) { const s = el('section', '', k), u = el('ul', ''); u.append(...e[k].map((x) => el('li', x))); s.append(el('h4', KINDS[k]), u); kids.push(s); }
-  kids.forEach((x) => x.style.setProperty('--n', i++)); $('note').replaceChildren(...kids); $('note').scrollTop = 0; }
+  const kids = [el('h3', e.t), el('p', `Version ${e.v}${e.v === HERE ? ' (yours)' : ''}, ${e.d}`)]; for (const k in KINDS) if (e[k]) { const s = el('section', '', k), u = el('ul', ''); u.append(...e[k].map((x) => el('li', x))); s.append(el('h4', KINDS[k]), u); kids.push(s); }
+  kids.forEach((x) => x.style.setProperty('--n', i++)); $('note').replaceChildren(...kids); $('note').scrollTop = 0; more(); }
+// longer than the screen: an arrow says so, and the right stick, left and right or Page Down move it
+const more = () => { const e = $('note'), long = e.scrollHeight > e.clientHeight + 4; $('noteMore').hidden = !long || e.scrollTop + e.clientHeight > e.scrollHeight - 6; if (state === 'notes' && long !== more.long) { more.long = long; paintHints(); } }, scrollNote = (d) => { $('note').scrollTop += d; };
+$('note').addEventListener('scroll', more); addEventListener('resize', () => state === 'notes' && more());
 function openNotes() { unread = unseen().map((e) => e.v); settings.seen = NOTES[0].v; saveSettings(); noteAt = '';
   $('nlist').replaceChildren(...NOTES.map((e, i) => { const b = document.createElement('button'), s = document.createElement('small'); b.dataset.n = e.v; b.style.setProperty('--n', Math.min(i, 9)); b.append(Object.assign(document.createElement('b'), { textContent: e.v }), Object.assign(document.createElement('span'), { textContent: e.t })); if (unread.includes(e.v)) { s.textContent = 'New'; b.append(s); } b.onclick = () => { if (noteAt !== e.v) audio.play('tap'); showNote(e.v); }; return b; }));
-  showNote(NOTES[0].v); setState('notes'); $('nlist').scrollTop = 0; if (pad.on) focusOn($('nlist').firstElementChild); }
-if (!settings.seen && !save.raced) { settings.seen = NOTES[0].v; saveSettings(); } // somebody who has just started has nothing to catch up on
+  showNote(NOTES[0].v); setState('notes'); more.long = null; more(); $('nlist').scrollTop = 0; if (pad.on) focusOn($('nlist').firstElementChild); }
+if (firstTime) { settings.seen = NOTES[0].v; saveSettings(); } // somebody who has just started has nothing to catch up on
 tap('toNotes', openNotes); tap('newsGo', openNotes);
 tap('opt', () => openPause(true)); $('horn').onpointerdown = honk; $('pauseBtn').onclick = () => state === 'play' && !game.result && openPause(false);
 tap('resume', () => { if (settingsOnly) { goMenu.style !== isReal() ? goMenu() : setState('menu'); titleT = 1; menuMusic(); return; } setState('play'); pace.wake(); sharp.wake(performance.now()); last = 0; $('play').classList.toggle('pedals', settings.pedals); $('play').classList.toggle('tilt', settings.tilt); }); tap('again', () => race(ev, true)); tap('quit', () => (ev.daily || !save.raced ? goMenu() : openCareer()));
@@ -304,11 +307,11 @@ initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), brake: $('brake')
 
 // ---------------------------------------------------------------- controller
 const K = (k, t) => `<span><kbd>${k}</kbd>${t}</span>`;
-function paintHints() { $('hints').innerHTML = !pad.on || state === 'play' ? '' : (state === 'notes' ? '' : K('A', 'Select')) + (state === 'career' || state === 'garage' || state === 'notes' ? K('B', 'Back') : state === 'pause' ? K('B', settingsOnly ? 'Done' : 'Resume') : '') + (state === 'wipe' ? K('B', 'Keep it') : '') + (state === 'layout' ? K('B', 'Back') + K('X', 'Empty a box') : '') + (state === 'career' ? K('L1</kbd><kbd>R1', 'Place') : state === 'garage' ? K('L1</kbd><kbd>R1', 'Tabs') + K('R', 'Turn the car') : ''); }
+function paintHints() { $('hints').innerHTML = !pad.on || state === 'play' ? '' : (state === 'notes' ? '' : K('A', 'Select')) + (state === 'career' || state === 'garage' || state === 'notes' ? K('B', 'Back') : state === 'pause' ? K('B', settingsOnly ? 'Done' : 'Resume') : '') + (state === 'wipe' ? K('B', 'Keep it') : '') + (state === 'notes' && more.long ? K('R', 'Scroll') : '') + (state === 'layout' ? K('B', 'Back') + K('X', 'Empty a box') : '') + (state === 'career' ? K('L1</kbd><kbd>R1', 'Place') : state === 'garage' ? K('L1</kbd><kbd>R1', 'Tabs') + K('R', 'Turn the car') : ''); }
 const goBack = () => { if (state === 'pause') $('resume').click(); else if (state === 'layout') $('layDone').click(); else if (state === 'wipe') $('wipeNo').click(); else if (state === 'career' || state === 'garage' || state === 'notes') $(state).querySelector('.back').click(); else if (state === 'end') $('home').click(); };
 initPad({
   alt: () => { const id = document.activeElement?.id ?? ''; if (state !== 'layout' || !id.startsWith('k-')) return; const [, a, i] = id.split('-'), ok = unbind(a, +i); audio.play(ok ? 'tap' : 'no'); layText(ok ? 'Emptied' : binds[a][+i] ? 'Every action needs at least one button' : 'This box is already empty', ok ? 'ok' : 'no'); paintKeys(); focusOn($(id)); },
-  state: () => state, wake: () => audio.startAudio(), mode: () => { paintHints(); if (step1) { step1 = null; $('coach').innerHTML = ''; } }, lost: () => state === 'play' && !game.result && openPause(false), back: goBack,
+  state: () => state, wake: () => audio.startAudio(), mode: () => { paintHints(); if (step1) { step1 = null; $('coach').innerHTML = ''; } }, lost: () => state === 'play' && !game.result && openPause(false), back: goBack, scroll: scrollNote,
   start: () => { if (state === 'play') { if (!game.result) openPause(false); } else if (state === 'pause') $('resume').click(); else if (state === 'menu') $('go').click(); else if (state === 'career') $('launch').click(); },
   tab: (d) => { if (document.activeElement?.id === 'palName') document.activeElement.blur(); const L = state === 'garage' ? [...$('tabs').children] : state === 'career' ? [...$('areas').children] : [], b = L.filter((e) => !e.hidden && !e.disabled), i = b.findIndex((e) => e.classList.contains('on')) + d; if (!b[i]) return; b[i].click(); if (state === 'garage') focusOn($('rack').querySelector('.on') ?? $('rack').firstElementChild); },
   moved: (e) => { if (e.dataset.c || e.dataset.n) e.click(); else audio.play('tap'); }, // moving over a car shows it
@@ -316,7 +319,7 @@ initPad({
 });
 // a newer version: a card with a button on the menu, a small sign in a race that folds into an arrow, a line when paused
 $('ver').textContent = `Version ${HERE}`; let freshT = 0;
-news = () => { const u = upd, got = !!u.v, line = u.ready ? `Update ${u.v} ready` : `Update ${u.v} on its way`; const more = unseen().length, fresh = !got && more > 0; $('toNotes').classList.toggle('dot', more > 0); $('newsRow').hidden = !fresh; $('news').hidden = !(got || fresh) || !!picking; if (fresh) { $('newsT').textContent = `New in version ${NOTES[0].v}`; $('newsP').textContent = NOTES[0].t + (more > 1 ? `, and ${more - 1} more to read` : ''); $('update').hidden = true; } $('fresh').hidden = !got || u.failed; $('ver').textContent = `Version ${HERE}` + (got && !u.failed ? `. ${line}${settingsOnly ? '' : ', on the main menu'}` : ''); if (!got) return;
+news = () => { const u = upd, got = !!u.v, line = u.ready ? `Update ${u.v} ready` : `Update ${u.v} on its way`; const more = unseen().length, fresh = !got && more > 0; $('toNotes').classList.toggle('dot', more > 0); $('newsRow').hidden = !fresh; $('news').hidden = !(got || fresh) || !!picking; if (fresh) { $('newsT').textContent = `New in version ${NOTES[0].v}`; $('newsP').textContent = !known(settings.seen) ? 'Every change so far, in one place' : NOTES[0].t + (more > 1 ? `, and ${more - 1} more to read` : ''); $('update').hidden = true; } $('fresh').hidden = !got || u.failed; $('ver').textContent = `Version ${HERE}` + (got && !u.failed ? `. ${line}${settingsOnly ? '' : ', on the main menu'}` : ''); if (!got) return;
   $('newsT').textContent = u.failed ? `Version ${u.v} is out` : u.ready ? `Version ${u.v} is ready` : `Getting version ${u.v}`; $('newsP').textContent = u.failed ? 'It could not be saved here. The game will try again later.' : u.ready ? `${app ? 'The game restarts by itself.' : 'Takes a few seconds.'} Your progress is safe.` : `${Math.round(u.p * 100)}% downloaded`; $('update').hidden = !u.ready; $('fresh').lastElementChild.textContent = line; };
 watchUpdates(() => { if ($('fresh').hidden || upd.ready) freshT = 0; news(); });
 const stepFresh = (dt) => { if (upd.v && game.count <= 0) set('fresh', (freshT += dt) > 9 && game.time > 7, (v) => $('fresh').classList.toggle('small', v)); };

@@ -11,7 +11,7 @@ export function initPad(h) {
   hooks = h; document.body.classList.toggle('app', app); if (app) navOn(true);
   addEventListener('pointerdown', () => navOn(false), true); addEventListener('mousemove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) document.body.classList.add('mouse'); });
   addEventListener('gamepaddisconnected', (e) => { if (e.gamepad?.index !== pad.id) return; clear(); pad.id = null; hooks.lost?.(); });
-  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play') return; if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
+  addEventListener('keydown', (e) => { const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (hooks.state() === 'play') return; if (hooks.state() === 'notes' && /^Page(Up|Down)$/.test(e.code)) { e.preventDefault(); hooks.scroll(e.code === 'PageDown' ? 200 : -200); } else if (d) { e.preventDefault(); navOn(true); settle(); if (ready()) move(d); } else if (e.code === 'Escape' && !e.repeat && ready()) hooks.back(); else if (e.code === 'Enter' && pad.on) { e.preventDefault(); if (!e.repeat && ready()) press(); } });
 }
 const clear = () => { Object.assign(pad, { x: 0, gas: 0, brake: false, nitro: false, item: false, horn: false, rx: 0 }); prev = []; dir = ''; };
 const ready = () => $('boot').className === 'off' && performance.now() - since > (hooks.state() === 'end' ? 900 : 120);
@@ -29,6 +29,7 @@ function settle() { // screens redraw themselves, so put the highlight back wher
   const ok = (q) => { const e = q && S.querySelector(q); return e && !e.disabled && e.offsetParent ? e : null; }; light(ok(mem) ?? FIRST[s].map(ok).find(Boolean) ?? items()[0]);
 }
 function move(d) {
+  if (hooks.state() === 'notes' && (d === 'l' || d === 'r')) return hooks.scroll(d === 'r' ? 90 : -90);
   const a = document.activeElement, L = items(); if (!L.includes(a)) return settle(); if (a.type === 'range' && (d === 'l' || d === 'r')) { a[d === 'r' ? 'stepUp' : 'stepDown'](); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const box = (e) => (e.type === 'checkbox' || e.type === 'range' ? e.closest('label') : e).getBoundingClientRect(), p = box(a), v = d === 'u' || d === 'd', s = d === 'd' || d === 'r' ? 1 : -1; let best = null, m = 1e9;
   for (const e of L) { if (e === a) continue; const q = box(e), R = e.closest('#rack,#areas,#nlist'); if (R && !R.contains(a)) { const w = R.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; if (x < w.left || x > w.right || y < w.top || y > w.bottom) continue; } /* scrolled out of sight */ const main = v ? ((q.top + q.bottom) - (p.top + p.bottom)) / 2 * s : ((q.left + q.right) - (p.left + p.right)) / 2 * s; if (main < 6) continue; const gap = v ? Math.max(0, q.left - p.right, p.left - q.right) : Math.max(0, q.top - p.bottom, p.top - q.bottom), off = Math.abs(v ? q.left - p.left : (q.top + q.bottom - p.top - p.bottom) / 2); const c = main + gap * 3 + off * .25 + (!v && gap > 0 ? 150 : 0); /* sideways stays in its row if it can */ if (c < m) { m = c; best = e; } }
@@ -54,7 +55,7 @@ export function pollPad(dt) {
     if (rest) { if (!dn(0) && !dn(1)) rest = false; }
     const gas = amt('gas'), p = on('pause'); pad.x = amt('right') - amt('left'); pad.gas = gas > .06 ? Math.min(1, gas * 1.15) : 0; pad.press = Math.min(1, amt('drift') * 1.1); pad.brake = on('drift', settings.style === 'arcade' ? .2 : .05); pad.nitro = on('nitro'); pad.item = on('item'); pad.horn = on('horn'); if (p && !pWas) hooks.start(); pWas = p;
   } else {
-    rest = true; pWas = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = pad.horn = false; pad.rx = dead(ax[2] || 0);
+    rest = true; pWas = true; pad.x = pad.gas = 0; pad.brake = pad.nitro = pad.item = pad.horn = false; pad.rx = dead(ax[2] || 0); if (s === 'notes' && ax[3]) hooks.scroll(Math.sign(dead(ax[3])) * Math.ceil(Math.abs(dead(ax[3])) * dt * 700));
     const d = dn(12) ? 'u' : dn(13) ? 'd' : dn(14) ? 'l' : dn(15) ? 'r' : Math.max(Math.abs(lx), Math.abs(ly)) > .5 ? (Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'r' : 'l') : ly > 0 ? 'd' : 'u') : '';
     if (ready()) { if (d && d !== dir) { rep = .38; move(d); } else if (d && (rep -= dt) <= 0) { rep = .11; move(d); } if (hit(0)) press(); else if (hit(1)) hooks.back(); else if (hit(9)) hooks.start(); else if (hit(4)) hooks.tab(-1); else if (hit(5)) hooks.tab(1); else if (hit(2)) hooks.alt?.(); } dir = d;
   }

@@ -11,9 +11,9 @@ const AWD = new Set(['impreza', 'gtr', 'r34', 'r8', 'huracan', 'aventador', 'rev
 // turns the garage numbers into forces per kilo: grip and brakes in m/s2, engine in watts
 export function physical(id, p, brakes = 0) {
   const g = p.lat / 26, lat = 15.2 * g ** .75, awd = AWD.has(id);
-  return { ...p, id, lat, pw: 190 + (p.acc - 11.9) * 52, brake: 15.2 * g ** .55 * (1 + .035 * brakes), awd, front: MID.has(id) ? .43 : .51, top: p.top, pull: lat * (awd ? .80 : .63), hand: p.hand ?? 1 };
+  return { ...p, id, lat, pw: 190 + (p.acc - 11.9) * 52, brake: 15.2 * g ** .55 * (1 + .035 * brakes), awd, front: MID.has(id) ? .43 : .51, top: p.top, pull: lat * (awd ? .80 : .63), hand: p.hand ?? 1, shift: id === 'gp' ? .06 : .15, wing: id === 'gp' ? 2.2 : 1 };
 }
-const AERO = .000034, aero = (v) => 1 + AERO * v * v;
+const AERO = .000034, aero = (v, w = 1) => 1 + AERO * w * v * v;
 export const drag = (P, v) => P.pw / P.top ** 3 * v * v + .12;
 export const pull = (P, v) => Math.min(P.pull, P.pw / Math.max(6, v)) - drag(P, v);
 // a lap by the book: the time a tidy driver needs with this car
@@ -36,16 +36,16 @@ function road(T, c) { T.locate(c.x, c.z, c.i, L); c.i = L.i; let ds = L.s - c.s;
 export function drive(g, c, dt) {
   const T = g.world.track, P = c.p, auto = !!g.result, easy = g.easy, tidy = easy || settings.stable; road(T, c); const v0 = Math.max(.01, c.v), off = wrap(c.dir - L.head);
   // hands and feet. Keys and thumbs are all or nothing, so they are eased in like a real pedal
-  const look = 7 + v0 * .5, p = T.at(c.s + look, T.val(T.line, c.s + look), A), aim = wrap(Math.atan2(p.x - c.x, c.z - p.z) - c.dir) * 2 * v0 / look, cap = Math.max(4, P.lat * aero(v0)) / Math.max(4, v0), own = clamp(aim / cap * .9, -1, 1);
+  const look = 7 + v0 * .5, p = T.at(c.s + look, T.val(T.line, c.s + look), A), aim = wrap(Math.atan2(p.x - c.x, c.z - p.z) - c.dir) * 2 * v0 / look, cap = Math.max(4, P.lat * aero(v0, P.wing)) / Math.max(4, v0), own = clamp((aim * .9 + (aim - (c.w ?? 0)) * .8 - (c.lat - T.val(T.line, c.s)) * .02) / cap, -1, 1);   // the helping hand also corrects what the car did not do
   let x = auto ? own : input.x; if (easy && !auto) x = clamp(own * (1 - Math.abs(x) * .75) + x * .8, -1, 1); c.steer += clamp(x - c.steer, -dt * 7, dt * 7); const st = c.steer;
   const safe = T.val(c.safe, c.s + v0 * .12), over = v0 - safe, foot = auto ? 0 : input.brake ? input.press ?? 1 : 0; let br = foot, gas = auto ? 0 : +input.gas; if (!auto && !manualGas()) gas *= clamp(1 - (over - .5) / 5, 0, 1);   // automatic gas lifts for a bend, but braking is up to you
   if ((settings.brakes || easy) && !auto && over > -.5) { br = Math.max(br, clamp((over + .5) / 3.5, 0, 1)); } if (auto) br = c.v > 22 ? .55 : 0; if (br > .05) gas = 0;
   c.foot = lerp(c.foot ?? 0, br, ease(br > (c.foot ?? 0) ? 16 : 22, dt)); c.gas = lerp(c.gas ?? 0, gas, ease(gas > (c.gas ?? 0) ? 9 : 20, dt)); c.brake = c.foot > .12 ? 1 : 0;
   c.cut = Math.max(0, (c.cut ?? 0) - dt); c.popT = Math.max(0, (c.popT ?? 0) - dt);
   // four short steps a frame keep the tyres honest
-  const n = 4, h = dt / n, kx1 = 1 - .75 ** (h * 240), wb = 2.62, a = wb * (1 - P.front), b = wb * P.front, k2 = 1.75 / P.hand; let yaw = c.yaw, r = c.w ?? 0, vx, vy, skF = 0, skR = 0, ax = c.ax ?? 0, peak = 0, sl = wrap(yaw - c.dir); vx = c.v * Math.cos(sl); vy = -c.v * Math.sin(sl); const M = P.lat * aero(c.v) * (easy ? 1.12 : 1);
+  const n = 4, h = dt / n, kx1 = 1 - .75 ** (h * 240), wb = 2.62, a = wb * (1 - P.front), b = wb * P.front, k2 = 1.75 / P.hand; let yaw = c.yaw, r = c.w ?? 0, vx, vy, skF = 0, skR = 0, ax = c.ax ?? 0, peak = 0, sl = wrap(yaw - c.dir); vx = c.v * Math.cos(sl); vy = -c.v * Math.sin(sl); const M = P.lat * aero(c.v, P.wing) * (easy ? 1.12 : 1);
   for (let q = 0; q < n; q++) {
-    const sp = Math.max(3.5, Math.abs(vx)), beta = Math.atan2(vy, sp), tf = clamp(ax / G, -1.6, 1.1) * .15, wf = clamp(P.front - tf, .2, .8), wr = 1 - wf, Ff = M * wf, Fr = M * wr * 1.03;
+    const sp = Math.max(3.5, Math.abs(vx)), beta = Math.atan2(vy, sp), tf = clamp(ax / G, -1.6, 1.1) * (P.shift ?? .15), wf = clamp(P.front - tf, .2, .8), wr = 1 - wf, Ff = M * wf, Fr = M * wr * 1.03;
     const vf = Math.atan2(vy + a * r, sp), vr = Math.atan2(vy - b * r, sp), want = st * PEAK * (tidy ? 1.08 : 1.5), dl = clamp(vf * (tidy ? 1 : .94) + want, -.62, .62), af = dl - vf, ar = -vr; c.wheel = dl;
     // brakes: shared by weight, never quite locked. Engine: through the back wheels, or all four
     const bf = Math.min(P.brake * c.foot * wf * 1.06, Ff * .94), bb = Math.min(P.brake * c.foot * wr * .86, Fr * .86); let e = c.cut > 0 ? 0 : c.gas * Math.min(P.pull * 1.5, P.pw / Math.max(6, vx)); const ef = P.awd ? e * .4 : 0; let er = e - ef; const latR = Math.abs(curve(ar)), room = Fr * Math.sqrt(Math.max(.04, 1 - latR * latR * .92)); if (tidy) er = Math.min(er, room * .93); else er = Math.min(er, Fr * 1.06);
@@ -70,7 +70,7 @@ export function drive(g, c, dt) {
 
 // ---- the others: they follow the line, pull out to pass, leave you room, and now and then get one wrong
 export function think(g, c, dt) {
-  const T = g.world.track, P = c.p, me = g.me, gap = me.prog - c.prog, band = c.ghost ? 1 : (g.sk.lo > 1 ? .975 : 1) + clamp(gap / (gap > 0 ? 2600 : 2200), g.easy ? -.25 : -.05 * g.sk.lo, g.easy ? .02 : .012 + .1 * g.sk.hi);
+  const T = g.world.track, P = c.p, me = g.me, gap = me.prog - c.prog, band = c.ghost ? 1 : c.pack ? c.band : (g.sk.lo > 1 ? .975 : 1) + clamp(gap / (gap > 0 ? 2600 : 2200), g.easy ? -.25 : -.05 * g.sk.lo, g.easy ? .02 : .012 + .1 * g.sk.hi);
   const line = T.val(T.line, c.s + c.v * .35), k = T.val(T.k, c.s + c.v * .5), room = T.half - 1.25; let want = line, tgt = T.val(c.safe, c.s + c.v * .06) * band; c.wob += dt;
   if (c.done || c.out) tgt = Math.min(tgt, c.out ? 0 : 26);
   if (!c.ghost) {

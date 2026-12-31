@@ -37,23 +37,30 @@ export const edge = (T, c, off) => { const sd = Math.sign(c.lat), out = off * sd
 // a full stick on a straight changes lanes, in a bend it takes the bend. Both styles steer through here
 export function reach(T, c, v, grip) { let k = 0; for (let d = -4; d < 12 + v * .7; d += 6) k = Math.max(k, Math.abs(T.val(T.k, c.s + d))); return Math.min(grip / Math.max(4, v), v * (k * 1.35 + .0014 + 6.5 / (v * v + 12))); }
 function road(T, c) { T.locate(c.x, c.z, c.i, L); c.i = L.i; let ds = L.s - c.s; if (ds > T.len / 2) ds -= T.len; if (ds < -T.len / 2) ds += T.len; c.s = L.s; c.prog += ds; c.lat = L.lat; c.y = L.y; c.slope = L.slope; }
+// what the front tyres give for what the wheel asks of them: all of it, then less and less, and a bit too much wheel gives a bit less turn
+export const bite = (q) => q < .8 ? q : q < 1.2 ? .8 + (q - .8) * (1 - (q - .8) / .8) : Math.max(.88, 1 - (q - 1.2) * .3);
 export function drive(g, c, dt) {
   const T = g.world.track, P = c.p, auto = !!g.result, easy = g.easy, tidy = easy || settings.stable; road(T, c); const v0 = Math.max(.01, c.v), off = wrap(c.dir - L.head);
   // hands and feet. Keys and thumbs are all or nothing, so they are eased in like a real pedal
   const look = 7 + v0 * .5, p = T.at(c.s + look, T.val(T.line, c.s + look), A), aim = wrap(Math.atan2(p.x - c.x, c.z - p.z) - c.dir) * 2 * v0 / look;
-  // the tyres hold well past the speed a bend is meant for; braking hard takes a little of it. Too fast, and the car runs wide: it never lets go
-  const M = P.lat * aero(c.v, P.wing) * (easy ? 1.42 : 1.3), hold = M * Math.sqrt(1 - (.5 * (c.foot ?? 0)) ** 2), cap = reach(T, c, v0, hold), own = clamp((aim * .9 + (aim - (c.w ?? 0)) * .8 - (c.lat - T.val(T.line, c.s)) * .02) / cap, -1, 1);   // the helping hand also corrects what the car did not do
+  // the tyres hold a little past the speed a bend is meant for, and braking hard takes a good part of that: brake first, then turn. Too fast, and the car runs wide.
+  // With all the help on they hold far more, and the car stays on its line
+  // running wide towards the wall, the steering help finds a little more grip: a late brake costs time and the line, seldom the paint
+  const save = !easy && settings.stable && off * c.lat > 0 ? .22 * clamp((Math.abs(c.lat) - T.half * .25) / (T.half * .5), 0, 1) : 0, M = P.lat * aero(c.v, P.wing) * (easy ? 1.42 : 1.15 - .45 * Math.abs(c.slip ?? 0) + save), hold = M * Math.sqrt(1 - ((easy ? .5 : settings.stable ? .45 : .7) * (c.foot ?? 0)) ** 2), cap = reach(T, c, v0, hold * (easy ? 1 : 1.35)), own = clamp((aim * .9 + (aim - (c.w ?? 0)) * .8 - (c.lat - T.val(T.line, c.s)) * .02) / cap, -1, 1);   // the helping hand also corrects what the car did not do
   let x = auto ? own : input.x; if (easy && !auto) x = clamp(own * (1 - Math.abs(x) * .75) + x * .8, -1, 1); c.steer += (x - c.steer) * ease(Math.abs(x) < Math.abs(c.steer) ? 15 : 12, dt); const st = c.steer;
-  const safe = T.val(c.safe, c.s + v0 * .12), over = v0 - safe, foot = auto ? 0 : input.brake ? input.press ?? 1 : 0; let br = foot, gas = auto ? 0 : +input.gas; if (!auto && !manualGas()) gas *= clamp(1 - (over - .5) / 5, 0, 1);   // automatic gas lifts for a bend, but braking is up to you
+  const safe = T.val(c.safe, c.s + v0 * .12), over = v0 - safe, foot = auto ? 0 : input.brake ? input.press ?? 1 : 0; let br = foot, gas = auto ? 0 : +input.gas; if (!auto && !manualGas()) gas *= clamp(1 - (over - 1) / 6, easy ? 0 : .35, 1);   // automatic gas eases for a bend, but braking is up to you
   if ((settings.brakes || easy) && !auto && over > -.5) { br = Math.max(br, clamp((over + .5) / 3.5, 0, 1)); } if (auto) br = c.v > 22 ? .55 : 0; if (br > .05) gas = 0;
   c.foot = lerp(c.foot ?? 0, br, ease(br > (c.foot ?? 0) ? 16 : 22, dt)); c.gas = lerp(c.gas ?? 0, gas, ease(gas > (c.gas ?? 0) ? 9 : 20, dt)); c.brake = c.foot > .12 ? 1 : 0;
   c.cut = Math.max(0, (c.cut ?? 0) - dt); c.popT = Math.max(0, (c.popT ?? 0) - dt);
   // turning: the wheel asks for a rate, the body follows it softly, and the car goes where it points
-  const loose = 1 - Math.min(1, Math.abs(st)) * .6, lend = settings.stable && !easy && !auto ? (.35 * L.k * v0 - off * .55) * loose + edge(T, c, off) : 0, want = clamp(st * cap + lend, -hold / Math.max(4, v0), hold / Math.max(4, v0)), r0 = c.w ?? 0; c.w = r0 + (want - r0) * ease(8.5 * P.hand, dt); const r = c.w * Math.min(1, c.v / 5);
+  const loose = 1 - Math.min(1, Math.abs(st)) * .6, lend = settings.stable && !easy && !auto ? (.26 * L.k * v0 - off * .42) * loose + edge(T, c, off) * .85 : 0, most = hold / Math.max(4, v0), ask = st * cap + lend, q = Math.abs(ask) / most, over1 = Math.max(0, q - 1), want = easy ? clamp(ask, -most, most) : Math.sign(ask) * most * bite(q), r0 = c.w ?? 0; c.w = r0 + (want - r0) * ease(8.5 * P.hand, dt); const r = c.w * Math.min(1, c.v / 5);
   // speed: engine and brakes share the same tyres with the bend
-  const side = Math.abs(r) * c.v / M, free = Math.sqrt(Math.max(.2, 1 - Math.min(1, side) ** 2 * .8)), drive = c.cut > 0 ? 0 : c.gas * Math.min(P.pull * free, P.pw / Math.max(6, c.v)), tow = g.tow ? P.pw / P.top ** 3 * c.v * c.v * .55 : 0, a = drive - P.brake * .98 * c.foot * Math.max(.6, free) - (c.v > .3 ? drag(P, c.v) + (c.gas < .1 ? 1 + c.v * .012 : 0) : 0) - Math.abs(r) * c.v * .055 + tow - (c.slope || 0) * G;
+  const side = Math.abs(r) * c.v / M, free = Math.sqrt(Math.max(.2, 1 - Math.min(1, side) ** 2 * .8)), slid = Math.abs(c.slip ?? 0), drive = c.cut > 0 ? 0 : c.gas * Math.min(P.pull * free, P.pw / Math.max(6, c.v)), tow = g.tow ? P.pw / P.top ** 3 * c.v * c.v * .55 : 0, a = drive - P.brake * (easy ? .98 : .92) * c.foot * Math.max(easy ? .6 : .5, free) - (c.v > .3 ? drag(P, c.v) + (c.gas < .1 ? 1 + c.v * .012 : 0) : 0) - Math.abs(r) * c.v * (.055 + (easy ? 0 : slid * .8 + Math.min(.3, over1) * .25)) + tow - (c.slope || 0) * G;
   c.v = Math.max(0, c.v + a * dt); if (c.v < .15 && c.foot > .1) c.v = 0; c.dir += r * dt; c.ax = lerp(c.ax ?? 0, a, ease(14, dt)); c.rate = clamp(r, -2, 2); c.latG = lerp(c.latG ?? 0, r * c.v / G, 1 - .7 ** (dt * 60)); c.longG = c.ax / G; c.use = clamp(Math.hypot(side, c.ax / M), 0, 1.1);
-  c.slip = lerp(c.slip ?? 0, clamp(c.latG * .024, -.045, .045), ease(5, dt)); c.yaw = c.dir + c.slip; c.wheel = Math.atan(2.62 * r / Math.max(6, c.v)) + c.latG * .03;
+  // the back of the car: near the limit too much gas, or the brake still on in the bend, makes it step out a little. It builds slowly enough to feel,
+  // stops at a small angle by itself, and comes back when you ease off or steer against it. It never goes round
+  const push = easy || auto || c.v < 7 ? 0 : clamp((Math.abs(r) * c.v / hold - .87) / .13, 0, 1) * Math.max(.02, (P.awd ? .085 : .17) * c.gas * Math.min(1, P.pw / Math.max(6, c.v) / P.pull * 1.3), .12 * c.foot) * (settings.stable ? .6 : 1), base = clamp(c.latG * .024, -.045, .045), to = clamp(base + Math.sign(r) * push, -.22, .22);
+  c.slip = lerp(c.slip ?? 0, to, ease(Math.abs(to) > slid ? 3.4 : 5, dt)); c.yaw = c.dir + c.slip; c.wheel = Math.atan(2.62 * r / Math.max(6, c.v)) + c.latG * .03 - (c.slip - base) * 1.1;
   // move, and meet the wall like a wall: leaning on it must never be a quicker way round than braking
   const lim = T.wall - c.u.W / 2, hx = Math.cos(L.head), hz = Math.sin(L.head), kx = (c.kx || 0) * dt; c.x += Math.sin(c.dir) * c.v * dt + hx * kx; c.z += hz * kx - Math.cos(c.dir) * c.v * dt; const now = wrap(c.dir - L.head), nl = c.lat + Math.sin(now) * c.v * dt + kx;
   if (Math.abs(nl) > lim) {
@@ -61,14 +68,14 @@ export function drive(g, c, dt) {
       const vt = Math.max(0, Math.cos(now) * c.v - vn * (easy ? .55 : 2) - (easy ? 5 : 8 + Math.max(0, c.v - 12) * .7) * dt), back = vn > 2 ? vn * .2 : 0; c.v = Math.hypot(vt, back); c.dir = L.head + (vt > .5 ? Math.atan2(-sd * back, vt) : 0); c.yaw = c.dir + c.slip; c.w = (c.w ?? 0) * .3 - sd * Math.min(.2, vn * .02);
       A.set(c.x + hx * sd * c.u.W / 2, c.y + .35, c.z + hz * sd * c.u.W / 2); g.fx.sparks(A, Math.sin(c.dir) * c.v, -Math.cos(c.dir) * c.v, -hx * sd, -hz * sd, Math.min(16, 2 + vn * 1.5 | 0)); if (vn > 2.5 && !auto) { g.fx.shake = Math.min(1, .3 + vn / 14); if (!(g.hitT > 0)) { g.hits++; g.onEvent('hit', vn * 1.3); } g.hitT = .5; } else if (!auto) g.onEvent('scrape'); } }
   g.hitT = (g.hitT ?? 0) - dt; const kerb = Math.abs(c.lat) > T.half - .9 && Math.abs(L.k) > .006; c.kerb = kerb && c.v > 12; if (c.kerb) g.fx.shake = Math.max(g.fx.shake, .1);
-  c.skid = 0; c.scrub = lerp(c.scrub ?? 0, c.v > 9 ? clamp((c.use - .8) / .2, 0, 1) * .4 + (c.foot > .8 && c.v > 14 ? .22 : 0) : 0, ease(9, dt));
-  c.roll += (clamp(-c.latG * .031, -.062, .062) - c.roll) * ease(6.5, dt); c.pitch += (clamp(-c.longG * .024, -.03, .042) - c.pitch) * ease(6, dt);
+  c.skid = easy ? 0 : clamp((Math.abs(c.slip) - .06) / .1, 0, 1); c.scrub = lerp(c.scrub ?? 0, c.v > 9 ? clamp((c.use - .82) / .2, 0, 1) * .4 + (easy ? 0 : Math.min(1, over1 / .25) * .45) + (c.foot > .8 && c.v > 14 ? .22 : 0) : 0, ease(9, dt));
+  c.roll += (clamp(-c.latG * .038, -.074, .074) - c.roll) * ease(6.5, dt); c.pitch += (clamp(-c.longG * .03, -.034, .05) - c.pitch) * ease(6, dt);
   if (!auto) mark(g, c, dt);
 }
 
 // ---- the others: they follow the line, pull out to pass, leave you room, and now and then get one wrong
 export function think(g, c, dt) {
-  const T = g.world.track, P = c.p, me = g.me, gap = me.prog - c.prog, band = c.ghost ? 1 : c.pack ? c.band : (g.sk.lo > 1 ? .975 : 1) + clamp(gap / (gap > 0 ? 2600 : 2200), g.easy ? -.25 : -.05 * g.sk.lo, g.easy ? .02 : .012 + .1 * g.sk.hi);
+  const T = g.world.track, P = c.p, me = g.me, gap = me.prog - c.prog, band = c.ghost ? 1 : c.pack ? c.band : (g.sk.lo > 1 ? .975 : 1) + clamp(gap / (gap > 0 ? 2600 : 2200), g.soft ? -.25 : -.05 * g.sk.lo, g.soft ? .02 : .012 + .1 * g.sk.hi);
   const line = T.val(T.line, c.s + c.v * .35), k = T.val(T.k, c.s + c.v * .5), room = T.half - 1.25; let want = line, tgt = T.val(c.safe, c.s + c.v * .06) * band; c.wob += dt;
   if (c.done || c.out) tgt = Math.min(tgt, c.out ? 0 : 26);
   if (!c.ghost) {
